@@ -1,0 +1,31 @@
+# Claude Code — personal settings and temp roadmaps
+.claude/settings.local.json
+/roadmaps/
+
+# LuaRocks / busted / test artifacts
+/.luarocks/
+/lua_modules/
+/luarocks
+/.tests/
+*.rock
+*.src.rock
+luacov.*.out
+
+# Generated vimdoc tags (doc/grammar_vim.txt itself is committed)
+/doc/tags
+
+# Secrets & local env
+.env
+.env.*
+*.pem
+
+# Editors / OS
+*.swp
+*.swo
+*~
+.DS_Store
+.vscode/
+.idea/
+
+# Logs
+*.log

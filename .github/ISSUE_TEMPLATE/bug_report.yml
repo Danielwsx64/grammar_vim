@@ -1,0 +1,34 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Don't paste API keys.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. nvim --clean -u repro.lua\n2. :Grammar check\n3. ..."
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Provider and model
+      placeholder: anthropic / claude-sonnet-5-5
+  - type: textarea
+    id: health
+    attributes:
+      label: ":checkhealth grammar_vim output"
+      render: text
+  - type: input
+    id: nvim
+    attributes:
+      label: "nvim --version"
+    validations:
+      required: true

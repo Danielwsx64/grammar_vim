@@ -1,0 +1,4 @@
+std = "neovim+busted"
+
+[lints]
+mixed_table = "allow"

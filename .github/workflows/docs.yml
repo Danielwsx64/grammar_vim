@@ -1,0 +1,26 @@
+name: docs
+
+on:
+  push:
+    branches: [main]
+    paths: [README.md]
+
+permissions:
+  contents: write
+
+jobs:
+  vimdoc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: kdheepak/panvimdoc@main
+        with:
+          vimdoc: grammar_vim
+          version: "Neovim >= 0.11"
+          toc: true
+          demojify: true
+          treesitter: true
+      - uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Regenerate vimdoc from README"
+          file_pattern: doc/*.txt

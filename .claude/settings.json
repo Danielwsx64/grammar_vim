@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "defaultMode": "plan",
+    "allow": [
+      "Bash(make *)",
+      "Bash(stylua *)",
+      "Bash(selene *)",
+      "Bash(busted *)",
+      "Bash(luarocks test *)",
+      "Bash(gh pr *)",
+      "Bash(gh run *)"
+    ]
+  }
+}
