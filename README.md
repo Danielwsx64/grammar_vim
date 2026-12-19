@@ -7,14 +7,14 @@
 ![license: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 > [!WARNING]
-> **Work in progress.** Nothing below is implemented yet. This README describes the planned API, which may still change.
+> **Work in progress.** Configuration, API key resolution and the health check are implemented. Everything else below describes the planned API, which may still change.
 
 Press a key and grammar_vim sends the current buffer (or a selection) to an LLM (Claude, Gemini, OpenAI, or a local model). It underlines spelling, grammar, style and clarity issues in place. You can jump between them, read the explanation, and apply or dismiss each fix without leaving the editor.
 
 ## Features (planned)
 
 - **Bring your own LLM**: Anthropic (Claude), Google (Gemini), OpenAI and Ollama (local), each with a configurable model and endpoint.
-- **Inline marks**: suggestions are underlined in place (or shown as `vim.diagnostic` entries if you prefer).
+- **Inline marks**: suggestions are underlined in place and their lines are flagged in the sign column.
 - **Fast navigation**: jump to the next/previous suggestion, preview the explanation in a float.
 - **Apply or dismiss**: one keystroke per fix, one undo step per fix.
 - **Picker**: list all suggestions with Telescope, or with `vim.ui.select` when Telescope isn't installed.
@@ -59,56 +59,90 @@ Press a key and grammar_vim sends the current buffer (or a selection) to an LLM 
 
 ## Configuration
 
-You don't have to call `setup()`. The plugin works with its defaults. You can configure it with `setup(opts)` (or lazy's `opts`), or by setting `vim.g.grammar_vim` before the plugin loads.
+You don't have to call `setup()`. The plugin works with its defaults. You can configure it with `setup(opts)` (or lazy's `opts`), or by setting `vim.g.grammar_vim` before the plugin loads. Options are merged in that order: defaults, then `vim.g.grammar_vim`, then `setup(opts)`. Lists (`categories`, `filetypes`, `api_key_cmd`) replace the default instead of being merged.
+
+An unknown option or a wrong type gives one error message, and the previous valid configuration (the defaults at first) stays in use. `:checkhealth grammar_vim` shows the same error.
 
 ```lua
 require("grammar_vim").setup({
-  -- "anthropic" | "gemini" | "openai" | "ollama"
   provider = "anthropic",
 
   providers = {
     anthropic = {
       model = "claude-sonnet-5-5",
+      base_url = "https://api.anthropic.com",
       api_key_env = "ANTHROPIC_API_KEY",
     },
     gemini = {
       model = "gemini-2.5-flash",
+      base_url = "https://generativelanguage.googleapis.com",
       api_key_env = "GEMINI_API_KEY",
     },
     openai = {
       model = "gpt-5-mini",
+      base_url = "https://api.openai.com/v1",
       api_key_env = "OPENAI_API_KEY",
     },
     ollama = {
       model = "llama3.1",
       base_url = "http://localhost:11434",
     },
+    -- Any endpoint compatible with one of the built-in adapters
+    groq = {
+      adapter = "openai",
+      model = "llama-3.3-70b-versatile",
+      base_url = "https://api.groq.com/openai/v1",
+      api_key_env = "GROQ_API_KEY",
+    },
   },
 
-  -- Language and style instructions sent to the model
+  styles = {
+    academic = "Academic writing for peer-reviewed papers: formal, precise, hedged claims.",
+  },
+  style = "natural",
+
   language = "en-US",
-  style = "Clear and concise technical writing",
-
-  -- Which kinds of suggestions to show
-  kinds = { "spelling", "grammar", "style", "clarity", "tone" },
-
-  -- "extmarks" (underline in place) | "diagnostics" (vim.diagnostic)
-  render = "extmarks",
-
-  -- Wrap around when navigating past the last/first suggestion
+  categories = { "correctness", "clarity", "engagement", "delivery", "false_friend" },
+  filetypes = {},
   wrap = true,
-
-  -- Request timeout in milliseconds
   timeout = 30000,
 })
 ```
 
+| Option | Purpose | Default |
+| --- | --- | --- |
+| `provider` | Name of the active entry in `providers` | `"anthropic"` |
+| `providers` | Settings for each provider, see below | `anthropic`, `gemini`, `openai`, `ollama` |
+| `styles` | Named writing-style instructions (audience, formality, domain). Merged with the presets | `professional`, `natural`, `technical` |
+| `style` | Name of the active entry in `styles` | `"natural"` |
+| `language` | English variant suggestions should follow | `"en-US"` |
+| `categories` | Suggestion categories to show: `correctness`, `clarity`, `engagement`, `delivery`, `false_friend` | All |
+| `filetypes` | Filetypes allowed to be checked (empty means any buffer) | `{}` |
+| `wrap` | Whether next/previous wraps around at the ends of the buffer | `true` |
+| `timeout` | How long to wait for the provider, in milliseconds | `30000` |
+
+`styles`, `categories`, `filetypes` and `wrap` are validated now and take effect once the features that use them ship.
+
+### Providers
+
+Each entry in `providers` accepts:
+
+| Field | Purpose |
+| --- | --- |
+| `adapter` | Request format: `"anthropic"`, `"gemini"`, `"openai"` or `"ollama"`. Built-in entries default to their own name; your own entries must set it |
+| `model` | Model name |
+| `base_url` | API endpoint. Must use `https://`; `http://` is allowed only for `localhost`, `127.0.0.1` and `[::1]` |
+| `api_key_env` | Environment variable holding the key, or `false` to turn off a built-in one |
+| `api_key_cmd` | Command (a list of strings) whose output is the key |
+
+Setting only some fields of a built-in entry keeps the others.
+
 ### API keys
 
-API keys are **never** set as literal strings in your config. Use either:
+API keys are **never** set as literal strings in your config. An `api_key` field is rejected. Use either:
 
-- an environment variable: `api_key_env = "ANTHROPIC_API_KEY"` (the default for each provider), or
-- a command whose stdout is the key:
+- an environment variable: `api_key_env = "ANTHROPIC_API_KEY"` (the default for each cloud provider), or
+- a command whose output is the key:
 
 ```lua
 providers = {
@@ -117,6 +151,12 @@ providers = {
   },
 }
 ```
+
+- `api_key_cmd` wins over `api_key_env` when both are set.
+- Only the first line of the command output is used, so `pass` entries with extra metadata lines work. Surrounding whitespace is trimmed; a key with spaces or control characters inside is rejected.
+- The command must finish within 10 seconds.
+- An entry with no key source needs no key, as with `ollama`. Set `api_key_env = false` to point a built-in entry at a local server that needs none.
+- The key is never logged, shown in a message or saved.
 
 ## Usage
 
@@ -177,6 +217,8 @@ require("telescope").load_extension("grammar_vim")
 ```vim
 :checkhealth grammar_vim
 ```
+
+Reports the Neovim version, whether `curl` is on `$PATH`, whether the configuration is valid, the active provider, whether its API key can be resolved, and whether Telescope is installed (a warning only). The key itself is never shown.
 
 ## Privacy
 

@@ -1,13 +1,16 @@
----@class grammar_vim.Config
+local config = require("grammar_vim.config")
+local notify = require("grammar_vim.notify")
 
 local M = {}
 
----@type grammar_vim.Config
-M.options = {}
-
+---Optional: the plugin works with defaults and `vim.g.grammar_vim`. Invalid options are reported once and the
+---previous valid configuration stays active.
 ---@param opts grammar_vim.Config|nil
 function M.setup(opts)
-  M.options = vim.tbl_deep_extend("force", {}, vim.g.grammar_vim or {}, opts or {})
+  local ok, err = config.apply(opts)
+  if not ok then
+    notify.error(err --[[@as string]])
+  end
 end
 
 return M
