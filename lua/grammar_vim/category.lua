@@ -8,6 +8,14 @@ local GROUP_SUFFIXES = {
   false_friend = "FalseFriend",
 }
 
+local LABELS = {
+  correctness = "Correctness",
+  clarity = "Clarity",
+  engagement = "Engagement",
+  delivery = "Delivery",
+  false_friend = "False friend",
+}
+
 local PRIORITIES = {}
 for index, name in ipairs(NAMES) do
   PRIORITIES[name] = index
@@ -21,6 +29,19 @@ local M = {}
 ---@return grammar_vim.Category[]
 function M.names()
   return vim.deepcopy(NAMES)
+end
+
+---Keeps the known names in `names`, ordered by priority and without duplicates.
+---@param names string[]
+---@return grammar_vim.Category[]
+function M.normalize(names)
+  local wanted = {}
+  for _, name in ipairs(names) do
+    wanted[name] = true
+  end
+  return vim.tbl_filter(function(name)
+    return wanted[name] == true
+  end, NAMES)
 end
 
 ---@param name any
@@ -45,6 +66,18 @@ end
 ---@return string
 function M.sign_highlight_group(name)
   return "GrammarVimSign" .. GROUP_SUFFIXES[name]
+end
+
+---@param name grammar_vim.Category
+---@return string
+function M.virtual_text_highlight_group(name)
+  return "GrammarVimVirtualText" .. GROUP_SUFFIXES[name]
+end
+
+---@param name grammar_vim.Category
+---@return string
+function M.label(name)
+  return LABELS[name]
 end
 
 return M

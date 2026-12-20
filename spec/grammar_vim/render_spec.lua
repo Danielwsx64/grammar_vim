@@ -138,7 +138,7 @@ describe("grammar_vim.render", function()
         },
       })
 
-      render.show(bufnr, {}, { start_row = 1, end_row = 2 })
+      render.show(bufnr, {}, { rows = { start_row = 1, end_row = 2 } })
       local rows = vim.tbl_map(function(mark)
         return mark[2]
       end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, {}))
@@ -146,6 +146,303 @@ describe("grammar_vim.render", function()
       vim.api.nvim_buf_delete(bufnr, { force = true })
 
       assert.same({ 0, 0, 2, 2 }, rows)
+    end)
+
+    it("shows each explanation at the end of its line, ordered by column", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a very big cat.", "Fine line.", "It is actual." })
+
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "engagement",
+          range = { start_row = 0, start_col = 8, end_row = 0, end_col = 16 },
+          original = "very big",
+          message = "Vague.",
+        },
+        {
+          id = "2",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          replacement = "have",
+          message = "Agreement.",
+        },
+        {
+          id = "3",
+          category = "false_friend",
+          range = { start_row = 2, start_col = 6, end_row = 2, end_col = 12 },
+          original = "actual",
+          replacement = "current",
+          message = "Means real, not current.",
+        },
+      }, { virtual_text = "always" })
+      local lines = vim.tbl_map(
+        function(mark)
+          return { row = mark[2], virt_text = mark[4].virt_text, virt_text_pos = mark[4].virt_text_pos }
+        end,
+        vim.tbl_filter(function(mark)
+          return mark[4].sign_text ~= nil
+        end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      )
+      table.sort(lines, function(line_one, line_two)
+        return line_one.row < line_two.row
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        {
+          row = 0,
+          virt_text = {
+            { "Correctness: have — Agreement.", "GrammarVimVirtualTextCorrectness" },
+            { "  " },
+            { "Engagement: Vague.", "GrammarVimVirtualTextEngagement" },
+          },
+          virt_text_pos = "eol",
+        },
+        {
+          row = 2,
+          virt_text = { { "False friend: current — Means real, not current.", "GrammarVimVirtualTextFalseFriend" } },
+          virt_text_pos = "eol",
+        },
+      }, lines)
+    end)
+
+    it("shows no explanation on the line marks unless virtual text is always", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+      local suggestion = {
+        id = "1",
+        category = "correctness",
+        range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+        original = "has",
+        message = "Agreement.",
+      }
+      local virtual_texts = {}
+
+      for _, mode in ipairs({ "cursor", false }) do
+        render.show(bufnr, { suggestion }, { virtual_text = mode })
+        local marks = vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true })
+        table.insert(
+          virtual_texts,
+          vim.tbl_map(function(mark)
+            return mark[4].virt_text or false
+          end, marks)
+        )
+      end
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ { false, false }, { false, false } }, virtual_texts)
+    end)
+
+    it("forgets the buffer's suggestions when it is wiped", function()
+      local render = require("grammar_vim.render")
+      local state = require("grammar_vim.state")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          message = "Agreement.",
+        },
+      })
+      local before = #state.extmark_ids(bufnr)
+
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ 1, {} }, { before, state.extmark_ids(bufnr) })
+    end)
+  end)
+
+  describe("show() after unloading", function()
+    it("forgets the buffer's suggestions when it is unloaded", function()
+      local render = require("grammar_vim.render")
+      local state = require("grammar_vim.state")
+      local bufnr = vim.api.nvim_create_buf(true, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          message = "Agreement.",
+        },
+      })
+
+      vim.api.nvim_buf_delete(bufnr, { unload = true, force = true })
+      local ids = state.extmark_ids(bufnr)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({}, ids)
+    end)
+
+    it("strips the explanations of lines outside the rows when virtual text is no longer always", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "one has", "two has" })
+      local function suggestion_on(row)
+        return {
+          id = tostring(row),
+          category = "correctness",
+          range = { start_row = row, start_col = 4, end_row = row, end_col = 7 },
+          original = "has",
+          message = "Agreement.",
+        }
+      end
+      render.show(bufnr, { suggestion_on(0), suggestion_on(1) }, { virtual_text = "always" })
+
+      render.show(bufnr, { suggestion_on(1) }, { rows = { start_row = 1, end_row = 2 }, virtual_text = "cursor" })
+      local line_marks = vim.tbl_map(
+        function(mark)
+          return { mark[2], mark[4].sign_hl_group, mark[4].virt_text or false }
+        end,
+        vim.tbl_filter(function(mark)
+          return mark[4].sign_text ~= nil
+        end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      )
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        { 0, "GrammarVimSignCorrectness", false },
+        { 1, "GrammarVimSignCorrectness", false },
+      }, line_marks)
+    end)
+  end)
+
+  describe("suggestions_at()", function()
+    it("returns the suggestion under the position with its current range after an edit", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          replacement = "have",
+          message = "Agreement.",
+        },
+      })
+
+      vim.api.nvim_buf_set_text(bufnr, 0, 0, 0, 0, { "Yes, " })
+      local found = render.suggestions_at(bufnr, 0, 8)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 7, end_row = 0, end_col = 10 },
+          original = "has",
+          replacement = "have",
+          message = "Agreement.",
+        },
+      }, found)
+    end)
+
+    it("returns nothing at the end column or outside a span", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          message = "Agreement.",
+        },
+      })
+
+      local found = { render.suggestions_at(bufnr, 0, 5), render.suggestions_at(bufnr, 0, 0) }
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ {}, {} }, found)
+    end)
+
+    it("returns overlapping suggestions ordered by column", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "It is very very big." })
+      local wide = {
+        id = "1",
+        category = "clarity",
+        range = { start_row = 0, start_col = 6, end_row = 0, end_col = 19 },
+        original = "very very big",
+        message = "Wordy.",
+      }
+      local narrow = {
+        id = "2",
+        category = "engagement",
+        range = { start_row = 0, start_col = 11, end_row = 0, end_col = 15 },
+        original = "very",
+        message = "Repeated.",
+      }
+      render.show(bufnr, { narrow, wide })
+
+      local ids = vim.tbl_map(function(suggestion)
+        return suggestion.id
+      end, render.suggestions_at(bufnr, 0, 12))
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ "1", "2" }, ids)
+    end)
+
+    it("forgets suggestions whose rows were re-rendered", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "one has", "two has" })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 4, end_row = 0, end_col = 7 },
+          original = "has",
+          message = "Agreement.",
+        },
+        {
+          id = "2",
+          category = "correctness",
+          range = { start_row = 1, start_col = 4, end_row = 1, end_col = 7 },
+          original = "has",
+          message = "Agreement.",
+        },
+      })
+
+      render.show(bufnr, {}, { rows = { start_row = 1, end_row = 2 } })
+      local found = { #render.suggestions_at(bufnr, 0, 4), #render.suggestions_at(bufnr, 1, 4) }
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ 1, 0 }, found)
+    end)
+  end)
+
+  describe("is_stale()", function()
+    it("is false while the text matches and true once it changed", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+      local suggestion = {
+        id = "1",
+        category = "correctness",
+        range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+        original = "has",
+        message = "Agreement.",
+      }
+
+      local before = render.is_stale(bufnr, suggestion)
+      vim.api.nvim_buf_set_text(bufnr, 0, 2, 0, 5, { "had" })
+      local after = render.is_stale(bufnr, suggestion)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ false, true }, { before, after })
     end)
   end)
 end)

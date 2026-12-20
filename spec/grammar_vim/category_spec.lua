@@ -15,6 +15,23 @@ describe("grammar_vim.category", function()
     end)
   end)
 
+  describe("normalize()", function()
+    it("orders categories by priority", function()
+      local category = require("grammar_vim.category")
+
+      assert.same(
+        { "clarity", "delivery", "false_friend" },
+        category.normalize({ "false_friend", "delivery", "clarity" })
+      )
+    end)
+
+    it("drops duplicates and unknown names", function()
+      local category = require("grammar_vim.category")
+
+      assert.same({ "correctness" }, category.normalize({ "correctness", "spelling", "correctness" }))
+    end)
+  end)
+
   describe("is_valid()", function()
     it("accepts known categories and rejects anything else", function()
       local category = require("grammar_vim.category")
@@ -62,6 +79,31 @@ describe("grammar_vim.category", function()
         "GrammarVimSignDelivery",
         "GrammarVimSignFalseFriend",
       }, vim.tbl_map(category.sign_highlight_group, category.names()))
+    end)
+  end)
+
+  describe("virtual_text_highlight_group()", function()
+    it("names one virtual-text group per category", function()
+      local category = require("grammar_vim.category")
+
+      assert.same({
+        "GrammarVimVirtualTextCorrectness",
+        "GrammarVimVirtualTextClarity",
+        "GrammarVimVirtualTextEngagement",
+        "GrammarVimVirtualTextDelivery",
+        "GrammarVimVirtualTextFalseFriend",
+      }, vim.tbl_map(category.virtual_text_highlight_group, category.names()))
+    end)
+  end)
+
+  describe("label()", function()
+    it("names each category for display", function()
+      local category = require("grammar_vim.category")
+
+      assert.same(
+        { "Correctness", "Clarity", "Engagement", "Delivery", "False friend" },
+        vim.tbl_map(category.label, category.names())
+      )
     end)
   end)
 end)

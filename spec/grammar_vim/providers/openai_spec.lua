@@ -2,14 +2,17 @@ describe("grammar_vim.providers.openai", function()
   describe("build_request()", function()
     it("asks for strict JSON matching the shared schema", function()
       local openai = require("grammar_vim.providers.openai")
-      local prompt = require("grammar_vim.prompt")
 
-      local request = openai.build_request({ system = "Be helpful.", user = "1| I has a cat." }, {
-        adapter = "openai",
-        model = "gpt-test",
-        base_url = "https://api.openai.com/v1/",
-        api_key_env = "OPENAI_API_KEY",
-      }, "sk-test")
+      local request = openai.build_request(
+        { system = "Be helpful.", user = "1| I has a cat.", schema = { title = "schema fixture" } },
+        {
+          adapter = "openai",
+          model = "gpt-test",
+          base_url = "https://api.openai.com/v1/",
+          api_key_env = "OPENAI_API_KEY",
+        },
+        "sk-test"
+      )
 
       assert.same({
         url = "https://api.openai.com/v1/chat/completions",
@@ -22,7 +25,7 @@ describe("grammar_vim.providers.openai", function()
           },
           response_format = {
             type = "json_schema",
-            json_schema = { name = "suggestions", strict = true, schema = prompt.response_schema() },
+            json_schema = { name = "suggestions", strict = true, schema = { title = "schema fixture" } },
           },
         },
       }, vim.tbl_extend("force", request, { body = vim.json.decode(request.body) }))

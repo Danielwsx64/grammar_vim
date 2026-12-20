@@ -1,6 +1,8 @@
 local anchor = require("grammar_vim.anchor")
 local api_key = require("grammar_vim.api_key")
+local cursor_hint = require("grammar_vim.cursor_hint")
 local filetype_filter = require("grammar_vim.filetype_filter")
+local findings = require("grammar_vim.findings")
 local http = require("grammar_vim.http")
 local prompt = require("grammar_vim.prompt")
 local provider_error = require("grammar_vim.provider_error")
@@ -41,15 +43,30 @@ local function is_blank(lines)
 end
 
 ---@param run grammar_vim.CheckRun
+local function follow_cursor(run)
+  if run.config.virtual_text ~= "cursor" then
+    cursor_hint.disable(run.bufnr)
+    return
+  end
+  cursor_hint.enable(run.bufnr)
+  cursor_hint.refresh(run.bufnr)
+end
+
+---@param run grammar_vim.CheckRun
 ---@param response grammar_vim.HttpResponse
 local function show_response(run, response)
-  local findings, parse_err = run.adapter.parse_response(response.status, response.body)
-  if not findings then
+  local found, parse_err = run.adapter.parse_response(response.status, response.body)
+  if not found then
     run.on_done(run.provider_name .. " " .. parse_err)
     return
   end
-  local suggestions = anchor.locate(findings, run.lines, run.first_row)
-  run.on_done(nil, render.show(run.bufnr, suggestions, { start_row = run.first_row, end_row = run.end_row }))
+  local suggestions = anchor.locate(findings.in_categories(found, run.config.categories), run.lines, run.first_row)
+  local shown = render.show(run.bufnr, suggestions, {
+    rows = { start_row = run.first_row, end_row = run.end_row },
+    virtual_text = run.config.virtual_text,
+  })
+  follow_cursor(run)
+  run.on_done(nil, shown)
 end
 
 ---@param run grammar_vim.CheckRun
@@ -78,6 +95,7 @@ local function send(run, key)
     lines = run.lines,
     language = run.config.language,
     style_instruction = run.config.styles[run.config.style],
+    categories = run.config.categories,
   })
   local request = run.adapter.build_request(request_prompt, run.provider_config, key)
   local job, err = http.post(request, { timeout = run.config.timeout }, function(http_err, response)

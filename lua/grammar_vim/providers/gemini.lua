@@ -1,5 +1,4 @@
 local findings = require("grammar_vim.findings")
-local prompt = require("grammar_vim.prompt")
 
 local DEFAULT_API_VERSION = "v1beta"
 
@@ -72,7 +71,7 @@ function M.build_request(request_prompt, provider_config, api_key)
       contents = { { role = "user", parts = { { text = request_prompt.user } } } },
       generationConfig = {
         responseMimeType = "application/json",
-        responseJsonSchema = prompt.response_schema(),
+        responseJsonSchema = request_prompt.schema,
       },
     }),
   }

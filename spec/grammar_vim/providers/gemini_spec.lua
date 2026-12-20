@@ -2,14 +2,17 @@ describe("grammar_vim.providers.gemini", function()
   describe("build_request()", function()
     it("asks for JSON matching the shared schema with the key in a header", function()
       local gemini = require("grammar_vim.providers.gemini")
-      local prompt = require("grammar_vim.prompt")
 
-      local request = gemini.build_request({ system = "Be helpful.", user = "1| I has a cat." }, {
-        adapter = "gemini",
-        model = "gemini-test",
-        base_url = "https://generativelanguage.googleapis.com/",
-        api_key_env = "GEMINI_API_KEY",
-      }, "gm-test")
+      local request = gemini.build_request(
+        { system = "Be helpful.", user = "1| I has a cat.", schema = { title = "schema fixture" } },
+        {
+          adapter = "gemini",
+          model = "gemini-test",
+          base_url = "https://generativelanguage.googleapis.com/",
+          api_key_env = "GEMINI_API_KEY",
+        },
+        "gm-test"
+      )
 
       assert.same({
         url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-test:generateContent",
@@ -19,7 +22,7 @@ describe("grammar_vim.providers.gemini", function()
           contents = { { role = "user", parts = { { text = "1| I has a cat." } } } },
           generationConfig = {
             responseMimeType = "application/json",
-            responseJsonSchema = prompt.response_schema(),
+            responseJsonSchema = { title = "schema fixture" },
           },
         },
       }, vim.tbl_extend("force", request, { body = vim.json.decode(request.body) }))

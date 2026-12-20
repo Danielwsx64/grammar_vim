@@ -70,4 +70,21 @@ describe("grammar_vim.findings", function()
       })
     end)
   end)
+
+  describe("in_categories()", function()
+    it("keeps only findings in the given categories", function()
+      local findings = require("grammar_vim.findings")
+      local typo = { line = 1, original = "teh", replacement = "the", category = "correctness", message = "Typo." }
+      local vague = { line = 2, original = "thing", replacement = "", category = "engagement", message = "Vague." }
+      local wordy = { line = 3, original = "in order to", replacement = "to", category = "clarity", message = "Wordy." }
+
+      assert.same({ typo, wordy }, findings.in_categories({ typo, vague, wordy }, { "clarity", "correctness" }))
+    end)
+
+    it("keeps an empty list empty", function()
+      local findings = require("grammar_vim.findings")
+
+      assert.same({}, findings.in_categories({}, { "correctness" }))
+    end)
+  end)
 end)

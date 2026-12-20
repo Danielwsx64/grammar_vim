@@ -1,5 +1,4 @@
 local findings = require("grammar_vim.findings")
-local prompt = require("grammar_vim.prompt")
 
 local SCHEMA_NAME = "suggestions"
 
@@ -50,7 +49,7 @@ function M.build_request(request_prompt, provider_config, api_key)
       },
       response_format = {
         type = "json_schema",
-        json_schema = { name = SCHEMA_NAME, strict = true, schema = prompt.response_schema() },
+        json_schema = { name = SCHEMA_NAME, strict = true, schema = request_prompt.schema },
       },
     }),
   }

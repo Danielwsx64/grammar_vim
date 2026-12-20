@@ -109,6 +109,170 @@ describe("grammar_vim.check", function()
       assert.same({ nil, 0 }, outcome)
     end)
 
+    it("neither asks for nor marks disabled categories", function()
+      local requests = {}
+      vim.system = function(command, opts, on_exit)
+        table.insert(requests, { url = command[#command], body = vim.json.decode(opts.stdin) })
+        on_exit({ code = 0, signal = 0, stdout = ANTHROPIC_REPLY, stderr = "" })
+        return {}
+      end
+      local check = require("grammar_vim.check")
+      local config = require("grammar_vim.config")
+      local render = require("grammar_vim.render")
+      config.apply({ categories = { "correctness" } })
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat.", "It is very big." })
+      local outcome
+
+      check.start(bufnr, config.get(), nil, function(...)
+        outcome = { ... }
+      end)
+      vim.wait(1000, function()
+        return outcome ~= nil
+      end)
+      local span_marks = vim.tbl_map(
+        function(mark)
+          return { mark[2], mark[3], mark[4].hl_group }
+        end,
+        vim.tbl_filter(function(mark)
+          return mark[4].hl_group ~= nil
+        end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      )
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        outcome = { nil, 1 },
+        enum = { "correctness" },
+        span_marks = { { 0, 2, "GrammarVimCorrectness" } },
+      }, {
+        outcome = outcome,
+        enum = requests[1].body.tools[1].input_schema.properties.suggestions.items.properties.category.enum,
+        span_marks = span_marks,
+      })
+    end)
+
+    it("marks a spelling slip, a wordy sentence and a false friend as three explained suggestions", function()
+      local reply = vim.json.encode({
+        stop_reason = "tool_use",
+        content = {
+          {
+            type = "tool_use",
+            name = "report_suggestions",
+            input = {
+              suggestions = {
+                {
+                  line = 1,
+                  original = "recieved",
+                  replacement = "received",
+                  category = "correctness",
+                  message = "Spelling.",
+                },
+                {
+                  line = 2,
+                  original = "in order to be able to",
+                  replacement = "to",
+                  category = "clarity",
+                  message = "Wordy.",
+                },
+                {
+                  line = 3,
+                  original = "eventually",
+                  replacement = "possibly",
+                  category = "false_friend",
+                  message = "Eventually means in the end, not possibly.",
+                },
+              },
+            },
+          },
+        },
+      }) .. "\n__grammar_vim_status__:200"
+      vim.system = function(_command, _opts, on_exit)
+        on_exit({ code = 0, signal = 0, stdout = reply, stderr = "" })
+        return {}
+      end
+      local check = require("grammar_vim.check")
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      require("grammar_vim").setup({ virtual_text = "always" })
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, {
+        "I recieved your letter.",
+        "I write in order to be able to answer you.",
+        "We could eventually meet next week.",
+      })
+      local outcome
+
+      check.start(bufnr, require("grammar_vim.config").get(), nil, function(...)
+        outcome = { ... }
+      end)
+      vim.wait(1000, function()
+        return outcome ~= nil
+      end)
+      local explanations = vim.tbl_map(
+        function(mark)
+          return { mark[2], mark[4].virt_text }
+        end,
+        vim.tbl_filter(function(mark)
+          return mark[4].sign_text ~= nil
+        end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      )
+      table.sort(explanations, function(explanation_one, explanation_two)
+        return explanation_one[1] < explanation_two[1]
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        outcome = { nil, 3 },
+        explanations = {
+          { 0, { { "Correctness: received — Spelling.", "GrammarVimVirtualTextCorrectness" } } },
+          { 1, { { "Clarity: to — Wordy.", "GrammarVimVirtualTextClarity" } } },
+          {
+            2,
+            {
+              {
+                "False friend: possibly — Eventually means in the end, not possibly.",
+                "GrammarVimVirtualTextFalseFriend",
+              },
+            },
+          },
+        },
+      }, { outcome = outcome, explanations = explanations })
+    end)
+
+    it("shows the explanation under the cursor when the reply arrives", function()
+      vim.system = function(_command, _opts, on_exit)
+        on_exit({ code = 0, signal = 0, stdout = ANTHROPIC_REPLY, stderr = "" })
+        return {}
+      end
+      local check = require("grammar_vim.check")
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat.", "It is very big." })
+      vim.api.nvim_win_set_buf(0, bufnr)
+      vim.api.nvim_win_set_cursor(0, { 1, 3 })
+      local outcome
+
+      check.start(bufnr, require("grammar_vim.config").get(), nil, function(...)
+        outcome = { ... }
+      end)
+      vim.wait(1000, function()
+        return outcome ~= nil
+      end)
+      local explanations = vim.tbl_map(
+        function(mark)
+          return { mark[2], mark[4].virt_text }
+        end,
+        vim.tbl_filter(function(mark)
+          return mark[4].virt_text ~= nil
+        end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      )
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        outcome = { nil, 2 },
+        explanations = { { 0, { { "Correctness: have — Agreement.", "GrammarVimVirtualTextCorrectness" } } } },
+      }, { outcome = outcome, explanations = explanations })
+    end)
+
     it("explains a rejected key without revealing it", function()
       vim.system = function(_command, _opts, on_exit)
         on_exit({ code = 0, signal = 0, stdout = "denied\n__grammar_vim_status__:401", stderr = "" })

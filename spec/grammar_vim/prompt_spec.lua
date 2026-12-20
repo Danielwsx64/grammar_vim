@@ -7,6 +7,7 @@ describe("grammar_vim.prompt", function()
         lines = { "I has a cat.", "", "It are nice." },
         language = "en-GB",
         style_instruction = "Formal letters to a bank.",
+        categories = { "correctness" },
       })
 
       assert.same({
@@ -20,18 +21,38 @@ describe("grammar_vim.prompt", function()
       })
     end)
 
-    it("describes every category in the instructions", function()
+    it("describes only the enabled categories", function()
       local prompt = require("grammar_vim.prompt")
 
-      local built = prompt.build({ lines = { "text" }, language = "en-US", style_instruction = "Plain." })
-
-      assert.same({ true, true, true, true, true }, {
-        built.system:find("- correctness:", 1, true) ~= nil,
-        built.system:find("- clarity:", 1, true) ~= nil,
-        built.system:find("- engagement:", 1, true) ~= nil,
-        built.system:find("- delivery:", 1, true) ~= nil,
-        built.system:find("- false_friend:", 1, true) ~= nil,
+      local built = prompt.build({
+        lines = { "text" },
+        language = "en-US",
+        style_instruction = "Plain.",
+        categories = { "false_friend", "correctness" },
       })
+
+      assert.same({
+        "- correctness: spelling, grammar and punctuation mistakes\n"
+          .. "- false_friend: words or expressions that look right but mean something else in English, or that are "
+          .. "translated word for word and lose the intended meaning",
+        "correctness, false_friend",
+      }, {
+        built.system:match("Categories:\n(.-)\nReport only problems in these categories%."),
+        built.system:match("%- category: one of ([^\n]*)"),
+      })
+    end)
+
+    it("carries the schema for the enabled categories", function()
+      local prompt = require("grammar_vim.prompt")
+
+      local built = prompt.build({
+        lines = { "text" },
+        language = "en-US",
+        style_instruction = "Plain.",
+        categories = { "delivery", "clarity" },
+      })
+
+      assert.same(prompt.response_schema({ "clarity", "delivery" }), built.schema)
     end)
   end)
 
@@ -63,7 +84,18 @@ describe("grammar_vim.prompt", function()
         },
         required = { "suggestions" },
         additionalProperties = false,
-      }, prompt.response_schema())
+      }, prompt.response_schema({ "correctness", "clarity", "engagement", "delivery", "false_friend" }))
+    end)
+
+    it("limits the category enum to the given categories, in priority order", function()
+      local prompt = require("grammar_vim.prompt")
+
+      local schema = prompt.response_schema({ "false_friend", "clarity", "clarity" })
+
+      assert.same(
+        { type = "string", enum = { "clarity", "false_friend" } },
+        schema.properties.suggestions.items.properties.category
+      )
     end)
   end)
 end)
