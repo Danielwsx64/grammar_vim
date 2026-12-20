@@ -137,7 +137,7 @@ describe("grammar_vim", function()
       vim.api.nvim_buf_delete(bufnr, { force = true })
 
       assert.same({
-        { "[grammar_vim] the buffer has no text to check", vim.log.levels.ERROR, { title = "grammar_vim" } },
+        { "[grammar_vim] there is no text to check", vim.log.levels.ERROR, { title = "grammar_vim" } },
       }, calls)
     end)
   end)

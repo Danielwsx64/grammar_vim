@@ -15,11 +15,15 @@ describe("plugin/grammar_vim.lua", function()
 
     assert.same({
       command = true,
+      range = ".",
       mapping = "<Cmd>Grammar check<CR>",
+      visual_mapping = ":Grammar check<CR>",
       loaded = {},
     }, {
       command = vim.api.nvim_get_commands({})["Grammar"] ~= nil,
+      range = vim.api.nvim_get_commands({})["Grammar"].range,
       mapping = vim.fn.maparg("<Plug>(GrammarVimCheck)", "n"),
+      visual_mapping = vim.fn.maparg("<Plug>(GrammarVimCheck)", "x"),
       loaded = loaded,
     })
   end)

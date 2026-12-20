@@ -1,17 +1,26 @@
 local notify = require("grammar_vim.notify")
 
----@type table<string, grammar_vim.Subcommand>
-local SUBCOMMANDS = {
-  check = {
-    impl = function()
-      require("grammar_vim").check()
-    end,
-  },
-}
-
 ---@class grammar_vim.Subcommand
 ---@field impl fun(args: string[], opts: vim.api.keyset.create_user_command.command_args)
 ---@field complete? fun(arg_lead: string): string[]
+
+---@param opts vim.api.keyset.create_user_command.command_args
+---@return grammar_vim.LineRange|nil
+local function command_line_range(opts)
+  if opts.range == 0 then
+    return nil
+  end
+  return { line1 = opts.line1, line2 = opts.line2 }
+end
+
+---@type table<string, grammar_vim.Subcommand>
+local SUBCOMMANDS = {
+  check = {
+    impl = function(_args, opts)
+      require("grammar_vim").check({ line_range = command_line_range(opts) })
+    end,
+  },
+}
 
 local M = {}
 

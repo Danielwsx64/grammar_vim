@@ -13,6 +13,7 @@ vim.api.nvim_create_user_command("Grammar", function(opts)
   require("grammar_vim.command").run(opts)
 end, {
   nargs = "+",
+  range = true,
   desc = "grammar_vim: check the buffer and work with its suggestions",
   complete = function(arg_lead, cmdline)
     return require("grammar_vim.command").complete(arg_lead, cmdline)
@@ -20,3 +21,8 @@ end, {
 })
 
 vim.keymap.set("n", "<Plug>(GrammarVimCheck)", "<Cmd>Grammar check<CR>", { desc = "Grammar: check the buffer" })
+-- ":" in visual mode inserts the '<,'> range of the selection; <Cmd> would not see the selection's marks yet.
+vim.keymap.set("x", "<Plug>(GrammarVimCheck)", ":Grammar check<CR>", {
+  silent = true,
+  desc = "Grammar: check the selected lines",
+})

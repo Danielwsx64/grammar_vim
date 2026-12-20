@@ -5,6 +5,10 @@ local NAMESPACE = vim.api.nvim_create_namespace("grammar_vim")
 
 local SIGN_TEXT = "●"
 
+---@class grammar_vim.RowRange
+---@field start_row integer 0-based
+---@field end_row integer 0-based, exclusive; -1 for the end of the buffer
+
 local M = {}
 
 M.NAMESPACE = NAMESPACE
@@ -52,14 +56,16 @@ local function keep_top_category(top_categories, suggestion)
   top_categories[row] = suggestion.category
 end
 
----Replaces every mark in the buffer: one highlight per span, one sign per line using the line's highest-priority
----category. Suggestions whose text no longer matches the buffer are skipped.
+---Replaces the marks in `rows` (the whole buffer by default): one highlight per span, one sign per line using the
+---line's highest-priority category. Suggestions whose text no longer matches the buffer are skipped.
 ---@param bufnr integer
 ---@param suggestions grammar_vim.Suggestion[]
+---@param rows grammar_vim.RowRange|nil
 ---@return integer shown
-function M.show(bufnr, suggestions)
+function M.show(bufnr, suggestions, rows)
+  rows = rows or { start_row = 0, end_row = -1 }
   highlights.define()
-  vim.api.nvim_buf_clear_namespace(bufnr, NAMESPACE, 0, -1)
+  vim.api.nvim_buf_clear_namespace(bufnr, NAMESPACE, rows.start_row, rows.end_row)
   local shown = vim.tbl_filter(function(suggestion)
     return is_text_unchanged(bufnr, suggestion)
   end, suggestions)

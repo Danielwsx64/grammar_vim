@@ -52,7 +52,7 @@ describe("grammar_vim.check", function()
       local outcome
 
       local started = {
-        check.start(bufnr, require("grammar_vim.config").get(), function(...)
+        check.start(bufnr, require("grammar_vim.config").get(), nil, function(...)
           outcome = { ... }
         end),
       }
@@ -98,7 +98,7 @@ describe("grammar_vim.check", function()
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "All good." })
       local outcome
 
-      check.start(bufnr, require("grammar_vim.config").get(), function(...)
+      check.start(bufnr, require("grammar_vim.config").get(), nil, function(...)
         outcome = { ... }
       end)
       vim.wait(1000, function()
@@ -119,7 +119,7 @@ describe("grammar_vim.check", function()
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Text." })
       local outcome
 
-      check.start(bufnr, require("grammar_vim.config").get(), function(...)
+      check.start(bufnr, require("grammar_vim.config").get(), nil, function(...)
         outcome = { ... }
       end)
       vim.wait(1000, function()
@@ -145,7 +145,7 @@ describe("grammar_vim.check", function()
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Text." })
       local outcome
 
-      check.start(bufnr, require("grammar_vim.config").get(), function(...)
+      check.start(bufnr, require("grammar_vim.config").get(), nil, function(...)
         outcome = { ... }
       end)
       vim.wait(1000, function()
@@ -180,13 +180,13 @@ describe("grammar_vim.check", function()
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Text." })
       local outcomes = {}
 
-      check.start(bufnr, require("grammar_vim.config").get(), function(...)
+      check.start(bufnr, require("grammar_vim.config").get(), nil, function(...)
         table.insert(outcomes, { "first", ... })
       end)
       vim.wait(1000, function()
         return pending_exit ~= nil
       end)
-      check.start(bufnr, require("grammar_vim.config").get(), function(...)
+      check.start(bufnr, require("grammar_vim.config").get(), nil, function(...)
         table.insert(outcomes, { "second", ... })
       end)
       vim.wait(1000, function()
@@ -211,7 +211,7 @@ describe("grammar_vim.check", function()
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
       local called = false
 
-      check.start(bufnr, require("grammar_vim.config").get(), function()
+      check.start(bufnr, require("grammar_vim.config").get(), nil, function()
         called = true
       end)
       vim.wait(1000, function()
@@ -245,7 +245,7 @@ describe("grammar_vim.check", function()
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Text." })
       local outcome
 
-      check.start(bufnr, require("grammar_vim.config").get(), function(...)
+      check.start(bufnr, require("grammar_vim.config").get(), nil, function(...)
         outcome = { ... }
       end)
       vim.wait(1000, function()
@@ -262,16 +262,104 @@ describe("grammar_vim.check", function()
       local filled = vim.api.nvim_create_buf(false, true)
       vim.api.nvim_buf_set_lines(filled, 0, -1, false, { "Text." })
 
-      local empty_result = { check.start(empty, require("grammar_vim.config").get(), function() end) }
+      local empty_result = { check.start(empty, require("grammar_vim.config").get(), nil, function() end) }
       require("grammar_vim").setup({ provider = "openai" })
-      local adapter_result = { check.start(filled, require("grammar_vim.config").get(), function() end) }
+      local adapter_result = { check.start(filled, require("grammar_vim.config").get(), nil, function() end) }
       vim.api.nvim_buf_delete(empty, { force = true })
       vim.api.nvim_buf_delete(filled, { force = true })
 
       assert.same({
-        { nil, "the buffer has no text to check" },
+        { nil, "there is no text to check" },
         { nil, "adapter openai is not available yet; use the anthropic or gemini adapter" },
       }, { empty_result, adapter_result })
+    end)
+
+    it("sends only the selected lines and keeps marks outside them", function()
+      local bodies = {}
+      vim.system = function(_command, opts, on_exit)
+        table.insert(bodies, vim.json.decode(opts.stdin).messages[1].content)
+        on_exit({ code = 0, signal = 0, stdout = ANTHROPIC_REPLY, stderr = "" })
+        return {}
+      end
+      local check = require("grammar_vim.check")
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Intro has.", "I has a cat.", "It is very big.", "Outro." })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "clarity",
+          range = { start_row = 0, start_col = 6, end_row = 0, end_col = 9 },
+          original = "has",
+          message = "Kept.",
+        },
+        {
+          id = "2",
+          category = "delivery",
+          range = { start_row = 2, start_col = 0, end_row = 2, end_col = 2 },
+          original = "It",
+          message = "Replaced.",
+        },
+      })
+      local outcome
+
+      check.start(bufnr, require("grammar_vim.config").get(), { line1 = 2, line2 = 3 }, function(...)
+        outcome = { ... }
+      end)
+      vim.wait(1000, function()
+        return outcome ~= nil
+      end)
+      -- Full extmark details are covered in render_spec; here only the placement matters.
+      local marks = vim.tbl_map(function(mark)
+        return { mark[2], mark[3], mark[4].hl_group or mark[4].sign_hl_group }
+      end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      table.sort(marks, function(mark_one, mark_two)
+        return vim.inspect(mark_one) < vim.inspect(mark_two)
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        outcome = { nil, 2 },
+        bodies = { "Review this text:\n\n1| I has a cat.\n2| It is very big." },
+        marks = {
+          { 0, 0, "GrammarVimSignClarity" },
+          { 0, 6, "GrammarVimClarity" },
+          { 1, 0, "GrammarVimSignCorrectness" },
+          { 1, 2, "GrammarVimCorrectness" },
+          { 2, 0, "GrammarVimSignEngagement" },
+          { 2, 6, "GrammarVimEngagement" },
+        },
+      }, { outcome = outcome, bodies = bodies, marks = marks })
+    end)
+
+    it("refuses a filetype outside the filter without sending anything", function()
+      local spawned = false
+      vim.system = function()
+        spawned = true
+        return {}
+      end
+      require("grammar_vim").setup({ filetypes = { "markdown", "text" } })
+      local check = require("grammar_vim.check")
+      local lua_buffer = vim.api.nvim_create_buf(false, true)
+      local plain_buffer = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(lua_buffer, 0, -1, false, { "local x = 1" })
+      vim.api.nvim_buf_set_lines(plain_buffer, 0, -1, false, { "Text." })
+      vim.bo[lua_buffer].filetype = "lua"
+
+      local results = {
+        { check.start(lua_buffer, require("grammar_vim.config").get(), nil, function() end) },
+        { check.start(plain_buffer, require("grammar_vim.config").get(), nil, function() end) },
+      }
+      vim.api.nvim_buf_delete(lua_buffer, { force = true })
+      vim.api.nvim_buf_delete(plain_buffer, { force = true })
+
+      assert.same({
+        {
+          { nil, "filetype lua is not in filetypes" },
+          { nil, "buffers without a filetype are not in filetypes" },
+        },
+        false,
+      }, { results, spawned })
     end)
   end)
 end)

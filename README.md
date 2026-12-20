@@ -7,7 +7,7 @@
 ![license: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 > [!WARNING]
-> **Work in progress.** Configuration, API key resolution, the health check and `:Grammar check` on the whole buffer (Anthropic and Gemini adapters) are implemented. Everything else below describes the planned API, which may still change.
+> **Work in progress.** Configuration, API key resolution, the health check and `:Grammar check` on the buffer or a selection (Anthropic and Gemini adapters) are implemented. Everything else below describes the planned API, which may still change.
 
 Press a key and grammar_vim sends the current buffer (or a selection) to an LLM (Claude, Gemini, OpenAI, or a local model). It underlines spelling, grammar, style and clarity issues in place. You can jump between them, read the explanation, and apply or dismiss each fix without leaving the editor.
 
@@ -38,7 +38,7 @@ Press a key and grammar_vim sends the current buffer (or a selection) to an LLM 
   "Danielwsx64/grammar_vim",
   cmd = "Grammar",
   keys = {
-    { "<leader>gc", "<Plug>(GrammarVimCheck)", desc = "Grammar: check" },
+    { "<leader>gc", "<Plug>(GrammarVimCheck)", mode = { "n", "x" }, desc = "Grammar: check" },
     { "]g", "<Plug>(GrammarVimNext)", desc = "Grammar: next suggestion" },
     { "[g", "<Plug>(GrammarVimPrev)", desc = "Grammar: previous suggestion" },
     { "<leader>ga", "<Plug>(GrammarVimApply)", desc = "Grammar: apply suggestion" },
@@ -121,7 +121,7 @@ require("grammar_vim").setup({
 | `wrap` | Whether next/previous wraps around at the ends of the buffer | `true` |
 | `timeout` | How long to wait for the provider, in milliseconds | `30000` |
 
-`categories`, `filetypes` and `wrap` are validated now and take effect once the features that use them ship.
+`categories` and `wrap` are validated now and take effect once the features that use them ship.
 
 ### Providers
 
@@ -165,7 +165,7 @@ providers = {
 
 | Command             | Description                                          |
 | ------------------- | ---------------------------------------------------- |
-| `:Grammar check`    | Check the whole buffer                               |
+| `:Grammar check`    | Check the buffer, or the selected lines              |
 | `:Grammar next`     | Jump to the next suggestion                          |
 | `:Grammar prev`     | Jump to the previous suggestion                      |
 | `:Grammar apply`    | Apply the suggestion under the cursor                |
@@ -174,11 +174,11 @@ providers = {
 | `:Grammar clear`    | Remove all suggestions from the buffer               |
 | `:Grammar cancel`   | Cancel the running check                             |
 
-Only `check` is available so far; the other subcommands are planned. Checking a selected range is planned too.
+Only `check` is available so far; the other subcommands are planned.
 
 ### Checking
 
-`:Grammar check` sends the buffer to the active provider in the background, so you can keep editing. When the reply arrives, each flagged span is underlined with its category's highlight and each affected line gets a `●` sign, coloured by the most important category on that line (correctness, clarity, engagement, delivery, then false friend). Running the check again stops a check still running on that buffer and replaces the previous marks. When nothing is flagged, you get a message saying the text looks clean.
+`:Grammar check` sends the buffer to the active provider in the background, so you can keep editing. With a range (`:'<,'>Grammar check`, `:10,20Grammar check`, or `<Plug>(GrammarVimCheck)` in visual mode) only those lines are sent; a characterwise selection is widened to whole lines, and marks outside the range stay in place. When `filetypes` is not empty, a buffer whose filetype is not listed is refused and nothing is sent. When the reply arrives, each flagged span is underlined with its category's highlight and each affected line gets a `●` sign, coloured by the most important category on that line (correctness, clarity, engagement, delivery, then false friend). Running the check again stops a check still running on that buffer and replaces the previous marks. When nothing is flagged, you get a message saying the text looks clean.
 
 Only the `anthropic` and `gemini` adapters are available for now. Selecting a provider that uses another adapter gives an error.
 
@@ -188,7 +188,7 @@ No keymaps are set by default. Map the `<Plug>` mappings to whatever keys you li
 
 | `<Plug>` mapping           | Modes  | Suggested key |
 | -------------------------- | ------ | ------------- |
-| `<Plug>(GrammarVimCheck)`  | n      | `<leader>gc`  |
+| `<Plug>(GrammarVimCheck)`  | n, x   | `<leader>gc`  |
 | `<Plug>(GrammarVimNext)`   | n      | `]g`          |
 | `<Plug>(GrammarVimPrev)`   | n      | `[g`          |
 | `<Plug>(GrammarVimApply)`  | n      | `<leader>ga`  |
@@ -196,7 +196,7 @@ No keymaps are set by default. Map the `<Plug>` mappings to whatever keys you li
 | `<Plug>(GrammarVimList)`   | n      | `<leader>gl`  |
 
 ```lua
-vim.keymap.set("n", "<leader>gc", "<Plug>(GrammarVimCheck)")
+vim.keymap.set({ "n", "x" }, "<leader>gc", "<Plug>(GrammarVimCheck)")
 vim.keymap.set("n", "]g", "<Plug>(GrammarVimNext)")
 vim.keymap.set("n", "[g", "<Plug>(GrammarVimPrev)")
 ```

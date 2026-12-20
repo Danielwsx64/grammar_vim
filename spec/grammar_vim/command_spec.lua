@@ -7,18 +7,19 @@ describe("grammar_vim.command", function()
   end)
 
   describe("run()", function()
-    it("dispatches check to the public API", function()
-      local checked = 0
+    it("dispatches check with the command range", function()
+      local calls = {}
       package.loaded["grammar_vim"] = {
-        check = function()
-          checked = checked + 1
+        check = function(opts)
+          table.insert(calls, opts)
         end,
       }
       local command = require("grammar_vim.command")
 
-      command.run({ fargs = { "check" } })
+      command.run({ fargs = { "check" }, range = 0, line1 = 1, line2 = 1 })
+      command.run({ fargs = { "check" }, range = 2, line1 = 3, line2 = 7 })
 
-      assert.are.equal(1, checked)
+      assert.same({ {}, { line_range = { line1 = 3, line2 = 7 } } }, calls)
     end)
 
     it("lists the valid subcommands for an unknown one", function()

@@ -3,6 +3,7 @@ local notify = require("grammar_vim.notify")
 
 ---@class grammar_vim.CheckOptions
 ---@field bufnr? integer Defaults to the current buffer
+---@field line_range? grammar_vim.LineRange Only these lines; the whole buffer when omitted
 
 local M = {}
 
@@ -29,10 +30,11 @@ function M.setup(opts)
   end
 end
 
----Checks the buffer in the background and marks every flagged span; reports failures once.
+---Checks the buffer, or a line range, in the background and marks every flagged span; reports failures once.
 ---@param opts grammar_vim.CheckOptions|nil
 function M.check(opts)
-  local bufnr = (opts or {}).bufnr or vim.api.nvim_get_current_buf()
+  opts = opts or {}
+  local bufnr = opts.bufnr or vim.api.nvim_get_current_buf()
   local active_config, config_err = config.get()
   -- A rejected config must never silently fall back to sending the text to a default provider.
   if config_err then
@@ -40,7 +42,7 @@ function M.check(opts)
     return
   end
   -- Required here so that setup() at startup does not load the whole check pipeline.
-  local ok, err = require("grammar_vim.check").start(bufnr, active_config, function(check_err, count)
+  local ok, err = require("grammar_vim.check").start(bufnr, active_config, opts.line_range, function(check_err, count)
     report_check(active_config.provider, check_err, count)
   end)
   if not ok then

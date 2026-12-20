@@ -109,5 +109,43 @@ describe("grammar_vim.render", function()
 
       assert.same({ 0, {} }, { shown, marks })
     end)
+
+    it("replaces only the marks inside the given rows", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "one has", "two has", "three has" })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 4, end_row = 0, end_col = 7 },
+          original = "has",
+          message = "Agreement.",
+        },
+        {
+          id = "2",
+          category = "correctness",
+          range = { start_row = 1, start_col = 4, end_row = 1, end_col = 7 },
+          original = "has",
+          message = "Agreement.",
+        },
+        {
+          id = "3",
+          category = "correctness",
+          range = { start_row = 2, start_col = 6, end_row = 2, end_col = 9 },
+          original = "has",
+          message = "Agreement.",
+        },
+      })
+
+      render.show(bufnr, {}, { start_row = 1, end_row = 2 })
+      local rows = vim.tbl_map(function(mark)
+        return mark[2]
+      end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, {}))
+      table.sort(rows)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ 0, 0, 2, 2 }, rows)
+    end)
   end)
 end)
