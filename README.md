@@ -42,6 +42,7 @@ Press a key and grammar_vim sends the current buffer (or a selection) to an LLM 
     { "<leader>gc", "<Plug>(GrammarVimCheck)", mode = { "n", "x" }, desc = "Grammar: check" },
     { "]g", "<Plug>(GrammarVimNext)", desc = "Grammar: next suggestion" },
     { "[g", "<Plug>(GrammarVimPrev)", desc = "Grammar: previous suggestion" },
+    { "<leader>gp", "<Plug>(GrammarVimPreview)", desc = "Grammar: preview suggestion" },
     { "<leader>ga", "<Plug>(GrammarVimApply)", desc = "Grammar: apply suggestion" },
     { "<leader>gd", "<Plug>(GrammarVimDismiss)", desc = "Grammar: dismiss suggestion" },
     { "<leader>gl", "<Plug>(GrammarVimList)", desc = "Grammar: list suggestions" },
@@ -173,13 +174,14 @@ providers = {
 | `:Grammar check`    | Check the buffer, or the selected lines              |
 | `:Grammar next`     | Jump to the next suggestion                          |
 | `:Grammar prev`     | Jump to the previous suggestion                      |
+| `:Grammar preview`  | Preview the suggestion under the cursor in a float   |
 | `:Grammar apply`    | Apply the suggestion under the cursor                |
 | `:Grammar dismiss`  | Dismiss the suggestion under the cursor              |
 | `:Grammar list`     | List all suggestions (Telescope or `vim.ui.select`)  |
 | `:Grammar clear`    | Remove all suggestions from the buffer               |
 | `:Grammar cancel`   | Cancel the running check                             |
 
-`check`, `next`, `prev`, `cancel` and `clear` are available so far; the other subcommands are planned.
+`check`, `next`, `prev`, `preview`, `cancel` and `clear` are available so far; the other subcommands are planned.
 
 ### Checking
 
@@ -197,6 +199,10 @@ Every adapter asks the model for the same structured reply, so marks look the sa
 
 `:Grammar next` and `:Grammar prev` move the cursor to the start of the next or previous suggestion in buffer order, following each mark as you edit around it. Suggestions whose text you changed are skipped. With `wrap = true` (the default) they wrap around at the ends of the buffer; with `wrap = false` the cursor stays put and a message says there are no more suggestions. When the buffer has no suggestions left, a message says so instead of jumping.
 
+### Previewing
+
+`:Grammar preview` opens a small float below the cursor for the suggestion under it, showing its category, the original text (`Before`), the proposed text (`After`, or `(no direct fix)`) and the reason. When several suggestions overlap there, each gets its own block, ordered by column. The float never opens on its own and closes as soon as the cursor moves, insert mode starts or you leave the buffer. It uses your `'winborder'`, or a rounded border when that is empty. With no suggestion under the cursor, or only one whose text you changed, a message says so instead.
+
 ### Keymaps
 
 No keymaps are set by default. Map the `<Plug>` mappings to whatever keys you like:
@@ -206,6 +212,7 @@ No keymaps are set by default. Map the `<Plug>` mappings to whatever keys you li
 | `<Plug>(GrammarVimCheck)`  | n, x   | `<leader>gc`  |
 | `<Plug>(GrammarVimNext)`   | n      | `]g`          |
 | `<Plug>(GrammarVimPrev)`   | n      | `[g`          |
+| `<Plug>(GrammarVimPreview)`| n      | `<leader>gp`  |
 | `<Plug>(GrammarVimApply)`  | n      | `<leader>ga`  |
 | `<Plug>(GrammarVimDismiss)`| n      | `<leader>gd`  |
 | `<Plug>(GrammarVimList)`   | n      | `<leader>gl`  |
@@ -216,6 +223,7 @@ No keymaps are set by default. Map the `<Plug>` mappings to whatever keys you li
 vim.keymap.set({ "n", "x" }, "<leader>gc", "<Plug>(GrammarVimCheck)")
 vim.keymap.set("n", "]g", "<Plug>(GrammarVimNext)")
 vim.keymap.set("n", "[g", "<Plug>(GrammarVimPrev)")
+vim.keymap.set("n", "<leader>gp", "<Plug>(GrammarVimPreview)")
 vim.keymap.set("n", "<leader>gx", "<Plug>(GrammarVimCancel)")
 vim.keymap.set("n", "<leader>gC", "<Plug>(GrammarVimClear)")
 ```
@@ -245,7 +253,7 @@ require("telescope").load_extension("grammar_vim")
 
 ### Highlight groups
 
-Every group is defined with `default = true`, so your colorscheme or your own `:highlight` definitions win.
+Every group is defined with `default = true`, so your colorscheme or your own `:highlight` definitions win. The virtual-text groups also colour the category label in the preview float.
 
 | Category | Span group | Sign group | Virtual-text group | Default link (span / sign and text) |
 | --- | --- | --- | --- | --- |

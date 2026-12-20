@@ -59,9 +59,7 @@ function M.refresh(bufnr)
   end
   local cursor = vim.api.nvim_win_get_cursor(0)
   local row = cursor[1] - 1
-  local fresh = vim.tbl_filter(function(suggestion)
-    return not render.is_stale(bufnr, suggestion)
-  end, render.suggestions_at(bufnr, row, cursor[2]))
+  local fresh = render.fresh_suggestions_at(bufnr, row, cursor[2])
   if #fresh == 0 then
     hide(bufnr)
     return

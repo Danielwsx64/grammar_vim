@@ -40,6 +40,11 @@ local SUBCOMMANDS = {
       require("grammar_vim").prev()
     end,
   },
+  preview = {
+    impl = function()
+      require("grammar_vim").preview()
+    end,
+  },
 }
 
 local M = {}
