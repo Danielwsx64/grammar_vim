@@ -216,7 +216,7 @@ function M.show(bufnr, suggestions, opts)
   return M.add(bufnr, suggestions, opts)
 end
 
----Suggestions whose span currently covers the position, with `range` read from their extmark, ordered by column.
+---Suggestions whose span currently covers the position, with `range` read from their extmark, in extmark order.
 ---Staleness is not checked; see `is_stale`.
 ---@param bufnr integer
 ---@param row integer 0-based
@@ -236,6 +236,17 @@ function M.suggestions_at(bufnr, row, col)
       return with_current_range(bufnr, mark)
     end)
     :totable()
+end
+
+---Like `suggestions_at`, without the suggestions whose text no longer matches the buffer.
+---@param bufnr integer
+---@param row integer 0-based
+---@param col integer 0-based byte column
+---@return grammar_vim.Suggestion[]
+function M.fresh_suggestions_at(bufnr, row, col)
+  return vim.tbl_filter(function(suggestion)
+    return not M.is_stale(bufnr, suggestion)
+  end, M.suggestions_at(bufnr, row, col))
 end
 
 ---Suggestions whose text still matches the buffer, with `range` read from their extmark, in buffer order.

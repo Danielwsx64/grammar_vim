@@ -20,6 +20,7 @@ describe("plugin/grammar_vim.lua", function()
       visual_mapping = ":Grammar check<CR>",
       cancel_mapping = "<Cmd>Grammar cancel<CR>",
       clear_mapping = "<Cmd>Grammar clear<CR>",
+      preview_mapping = "<Cmd>Grammar preview<CR>",
       loaded = {},
     }, {
       command = vim.api.nvim_get_commands({})["Grammar"] ~= nil,
@@ -28,6 +29,7 @@ describe("plugin/grammar_vim.lua", function()
       visual_mapping = vim.fn.maparg("<Plug>(GrammarVimCheck)", "x"),
       cancel_mapping = vim.fn.maparg("<Plug>(GrammarVimCancel)", "n"),
       clear_mapping = vim.fn.maparg("<Plug>(GrammarVimClear)", "n"),
+      preview_mapping = vim.fn.maparg("<Plug>(GrammarVimPreview)", "n"),
       loaded = loaded,
     })
   end)

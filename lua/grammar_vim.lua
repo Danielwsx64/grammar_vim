@@ -84,6 +84,14 @@ function M.prev()
   require("grammar_vim.navigate").jump("prev")
 end
 
+---Opens a float with the category, original text, fix and explanation of each suggestion under the cursor.
+function M.preview()
+  local _winid, err = require("grammar_vim.preview").open()
+  if err then
+    notify.info(err)
+  end
+end
+
 ---Progress of the check running on the buffer, for a statusline: empty when idle. Redraw on `User GrammarVimStatus`.
 ---@param bufnr integer|nil Defaults to the current buffer
 ---@return string

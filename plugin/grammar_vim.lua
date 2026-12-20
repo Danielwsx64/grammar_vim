@@ -30,3 +30,6 @@ vim.keymap.set("n", "<Plug>(GrammarVimCancel)", "<Cmd>Grammar cancel<CR>", { des
 vim.keymap.set("n", "<Plug>(GrammarVimClear)", "<Cmd>Grammar clear<CR>", { desc = "Grammar: remove all suggestions" })
 vim.keymap.set("n", "<Plug>(GrammarVimNext)", "<Cmd>Grammar next<CR>", { desc = "Grammar: next suggestion" })
 vim.keymap.set("n", "<Plug>(GrammarVimPrev)", "<Cmd>Grammar prev<CR>", { desc = "Grammar: previous suggestion" })
+vim.keymap.set("n", "<Plug>(GrammarVimPreview)", "<Cmd>Grammar preview<CR>", {
+  desc = "Grammar: preview the suggestion under the cursor",
+})

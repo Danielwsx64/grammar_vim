@@ -225,6 +225,25 @@ describe("grammar_vim", function()
     end)
   end)
 
+  describe("preview()", function()
+    it("says when no suggestion is under the cursor", function()
+      local calls = {}
+      vim.notify = function(...)
+        table.insert(calls, { ... })
+      end
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Text." })
+      vim.api.nvim_win_set_buf(0, bufnr)
+
+      require("grammar_vim").preview()
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        { "[grammar_vim] no suggestion under the cursor", vim.log.levels.INFO, { title = "grammar_vim" } },
+      }, calls)
+    end)
+  end)
+
   describe("status()", function()
     it("is empty without a check and names the provider while one runs", function()
       vim.env.ANTHROPIC_API_KEY = "sk-test-key"

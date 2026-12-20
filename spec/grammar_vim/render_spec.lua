@@ -534,6 +534,55 @@ describe("grammar_vim.render", function()
     end)
   end)
 
+  describe("fresh_suggestions_at()", function()
+    it("returns the suggestions under the position whose text still matches", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a big cat." })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          replacement = "have",
+          message = "Agreement.",
+        },
+        {
+          id = "2",
+          category = "engagement",
+          range = { start_row = 0, start_col = 8, end_row = 0, end_col = 11 },
+          original = "big",
+          replacement = "huge",
+          message = "Vague.",
+        },
+      })
+
+      vim.api.nvim_buf_set_text(bufnr, 0, 9, 0, 10, { "o" })
+      local found = {
+        render.fresh_suggestions_at(bufnr, 0, 3),
+        render.fresh_suggestions_at(bufnr, 0, 9),
+        render.fresh_suggestions_at(bufnr, 0, 0),
+      }
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        {
+          {
+            id = "1",
+            category = "correctness",
+            range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+            original = "has",
+            replacement = "have",
+            message = "Agreement.",
+          },
+        },
+        {},
+        {},
+      }, found)
+    end)
+  end)
+
   describe("suggestions()", function()
     it("returns live suggestions in buffer order with their current range", function()
       local render = require("grammar_vim.render")
