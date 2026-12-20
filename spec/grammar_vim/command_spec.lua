@@ -32,8 +32,30 @@ describe("grammar_vim.command", function()
       command.run({ fargs = { "fix" } })
 
       assert.same({
-        { "[grammar_vim] unknown subcommand: fix (valid: check)", vim.log.levels.ERROR, { title = "grammar_vim" } },
+        {
+          "[grammar_vim] unknown subcommand: fix (valid: cancel, check, clear)",
+          vim.log.levels.ERROR,
+          { title = "grammar_vim" },
+        },
       }, calls)
+    end)
+
+    it("dispatches cancel and clear", function()
+      local calls = {}
+      package.loaded["grammar_vim"] = {
+        cancel = function(...)
+          table.insert(calls, { "cancel", ... })
+        end,
+        clear = function(...)
+          table.insert(calls, { "clear", ... })
+        end,
+      }
+      local command = require("grammar_vim.command")
+
+      command.run({ fargs = { "cancel" }, range = 0, line1 = 1, line2 = 1 })
+      command.run({ fargs = { "clear" }, range = 0, line1 = 1, line2 = 1 })
+
+      assert.same({ { "cancel" }, { "clear" } }, calls)
     end)
   end)
 
@@ -41,9 +63,10 @@ describe("grammar_vim.command", function()
     it("completes subcommand names and nothing after them", function()
       local command = require("grammar_vim.command")
 
-      assert.same({ { "check" }, { "check" }, {}, {} }, {
+      assert.same({ { "cancel", "check", "clear" }, { "check" }, { "clear" }, {}, {} }, {
         command.complete("", "Grammar "),
         command.complete("ch", "Grammar ch"),
+        command.complete("cl", "Grammar cl"),
         command.complete("x", "Grammar x"),
         command.complete("", "Grammar check "),
       })

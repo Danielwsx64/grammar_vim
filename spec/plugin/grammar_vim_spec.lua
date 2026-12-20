@@ -1,5 +1,5 @@
 describe("plugin/grammar_vim.lua", function()
-  it("defines the command and mapping without loading the plugin modules", function()
+  it("defines the command and mappings without loading the plugin modules", function()
     vim.g.loaded_grammar_vim = nil
     pcall(vim.api.nvim_del_user_command, "Grammar")
     for name in pairs(package.loaded) do
@@ -18,12 +18,16 @@ describe("plugin/grammar_vim.lua", function()
       range = ".",
       mapping = "<Cmd>Grammar check<CR>",
       visual_mapping = ":Grammar check<CR>",
+      cancel_mapping = "<Cmd>Grammar cancel<CR>",
+      clear_mapping = "<Cmd>Grammar clear<CR>",
       loaded = {},
     }, {
       command = vim.api.nvim_get_commands({})["Grammar"] ~= nil,
       range = vim.api.nvim_get_commands({})["Grammar"].range,
       mapping = vim.fn.maparg("<Plug>(GrammarVimCheck)", "n"),
       visual_mapping = vim.fn.maparg("<Plug>(GrammarVimCheck)", "x"),
+      cancel_mapping = vim.fn.maparg("<Plug>(GrammarVimCancel)", "n"),
+      clear_mapping = vim.fn.maparg("<Plug>(GrammarVimClear)", "n"),
       loaded = loaded,
     })
   end)

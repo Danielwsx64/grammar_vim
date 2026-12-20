@@ -7,7 +7,7 @@
 ![license: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 > [!WARNING]
-> **Work in progress.** Configuration, API key resolution, the health check and `:Grammar check` on the buffer or a selection, with all four adapters, categorized suggestions and their explanations are implemented. Everything else below describes the planned API, which may still change.
+> **Work in progress.** Configuration, API key resolution, the health check and `:Grammar check` on the buffer or a selection, with all four adapters, categorized suggestions and their explanations, plus `:Grammar cancel`, `:Grammar clear` and a statusline status, are implemented. Everything else below describes the planned API, which may still change.
 
 Press a key and grammar_vim sends the current buffer (or a selection) to an LLM (Claude, Gemini, OpenAI, or a local model). It underlines spelling, grammar, style and clarity issues in place. You can jump between them, read the explanation, and apply or dismiss each fix without leaving the editor.
 
@@ -108,6 +108,7 @@ require("grammar_vim").setup({
   virtual_text = "cursor",
   wrap = true,
   timeout = 30000,
+  chunk_size = 6000,
 })
 ```
 
@@ -123,6 +124,7 @@ require("grammar_vim").setup({
 | `virtual_text` | Where to show `Category: fix — explanation`: `"cursor"` for the suggestion under the cursor, `"always"` for every suggestion on each marked line, `false` for nowhere | `"cursor"` |
 | `wrap` | Whether next/previous wraps around at the ends of the buffer | `true` |
 | `timeout` | How long to wait for the provider, in milliseconds | `30000` |
+| `chunk_size` | Most characters sent in one request. Longer text is split between paragraphs and sent one part at a time | `6000` |
 
 `wrap` is validated now and takes effect once next/previous navigation ships.
 
@@ -178,17 +180,19 @@ providers = {
 | `:Grammar clear`    | Remove all suggestions from the buffer               |
 | `:Grammar cancel`   | Cancel the running check                             |
 
-Only `check` is available so far; the other subcommands are planned.
+`check`, `cancel` and `clear` are available so far; the other subcommands are planned.
 
 ### Checking
 
 `:Grammar check` sends the buffer to the active provider in the background, so you can keep editing. With a range (`:'<,'>Grammar check`, `:10,20Grammar check`, or `<Plug>(GrammarVimCheck)` in visual mode) only those lines are sent; a characterwise selection is widened to whole lines, and marks outside the range stay in place. When `filetypes` is not empty, a buffer whose filetype is not listed is refused and nothing is sent. When the reply arrives, each flagged span is underlined with its category's highlight and each affected line gets a `●` sign, coloured by the most important category on that line (correctness, clarity, engagement, delivery, then false friend). Each suggestion targets one word, phrase or sentence, never the whole text. With `virtual_text = "cursor"` (the default), resting the cursor on a marked word in normal mode shows `Category: fix — explanation` (or `Category: explanation` when there is no direct fix) at the end of the line; it hides when the cursor leaves the word, when you edit the word, or in insert mode. With `"always"`, every marked line shows this for all its suggestions, from left to right. The text is virtual text on the buffer, so another window showing the same buffer shows it too. Only the `categories` you enabled are asked for and shown. Running the check again stops a check still running on that buffer and replaces the previous marks. When nothing is flagged, you get a message saying the text looks clean.
 
+A message names the provider when a check starts, and the [statusline](#statusline) can show its progress. Text longer than `chunk_size` characters is split between paragraphs and sent one part at a time; each part's marks appear as soon as its reply arrives, and a failure stops the parts still to come and is reported once. If you edit a flagged fragment while the check runs, its suggestion is dropped instead of being shown in the wrong place; adding or removing lines above a part that has not been checked yet drops that part's suggestions the same way. `:Grammar cancel` stops the running check and keeps the marks already shown. `:Grammar clear` stops it too and removes every mark from the buffer. Closing the buffer stops its check.
+
 Every adapter asks the model for the same structured reply, so marks look the same whichever provider you use:
 
 - `anthropic` and `gemini`: cloud APIs with a key.
 - `openai`: OpenAI, or any endpoint compatible with its Chat Completions API and structured outputs (Groq, OpenRouter, LM Studio, llama.cpp server, Ollama's `/v1`). Without a key source, no `Authorization` header is sent.
-- `ollama`: a local Ollama server. No key is needed unless it sits behind an authenticating proxy (then set `api_key_env` or `api_key_cmd`). Pull the model first (`ollama pull <model>`); if the server isn't running, the error asks whether `ollama serve` is up. Local models are slower, so raise `timeout` if checks time out. Ollama's default context window is small and it silently drops the start of longer prompts, so set `num_ctx` for long buffers.
+- `ollama`: a local Ollama server. No key is needed unless it sits behind an authenticating proxy (then set `api_key_env` or `api_key_cmd`). Pull the model first (`ollama pull <model>`); if the server isn't running, the error asks whether `ollama serve` is up. Local models are slower, so raise `timeout` if checks time out. Ollama's default context window is small and it silently drops the start of longer prompts, so set `num_ctx` for long buffers, or lower `chunk_size`.
 
 ### Keymaps
 
@@ -202,12 +206,27 @@ No keymaps are set by default. Map the `<Plug>` mappings to whatever keys you li
 | `<Plug>(GrammarVimApply)`  | n      | `<leader>ga`  |
 | `<Plug>(GrammarVimDismiss)`| n      | `<leader>gd`  |
 | `<Plug>(GrammarVimList)`   | n      | `<leader>gl`  |
+| `<Plug>(GrammarVimCancel)` | n      | `<leader>gx`  |
+| `<Plug>(GrammarVimClear)`  | n      | `<leader>gC`  |
 
 ```lua
 vim.keymap.set({ "n", "x" }, "<leader>gc", "<Plug>(GrammarVimCheck)")
 vim.keymap.set("n", "]g", "<Plug>(GrammarVimNext)")
 vim.keymap.set("n", "[g", "<Plug>(GrammarVimPrev)")
+vim.keymap.set("n", "<leader>gx", "<Plug>(GrammarVimCancel)")
+vim.keymap.set("n", "<leader>gC", "<Plug>(GrammarVimClear)")
 ```
+
+### Statusline
+
+`require("grammar_vim").status()` returns the progress of the check running in the current buffer, such as `grammar: anthropic…` or `grammar: anthropic 2/5` for a text sent in parts, and an empty string when no check is running. Pass a buffer number to ask about another buffer. The plugin fires `User GrammarVimStatus` (with `data.bufnr`) whenever the status changes, so you can redraw:
+
+```lua
+vim.o.statusline = "%f %{v:lua.require'grammar_vim'.status()} %=%l:%c"
+vim.api.nvim_create_autocmd("User", { pattern = "GrammarVimStatus", command = "redrawstatus" })
+```
+
+With lualine, add `function() return require("grammar_vim").status() end` to a section.
 
 ### Telescope
 

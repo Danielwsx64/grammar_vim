@@ -26,3 +26,5 @@ vim.keymap.set("x", "<Plug>(GrammarVimCheck)", ":Grammar check<CR>", {
   silent = true,
   desc = "Grammar: check the selected lines",
 })
+vim.keymap.set("n", "<Plug>(GrammarVimCancel)", "<Cmd>Grammar cancel<CR>", { desc = "Grammar: cancel the check" })
+vim.keymap.set("n", "<Plug>(GrammarVimClear)", "<Cmd>Grammar clear<CR>", { desc = "Grammar: remove all suggestions" })

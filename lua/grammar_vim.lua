@@ -47,7 +47,38 @@ function M.check(opts)
   end)
   if not ok then
     notify.error(err --[[@as string]])
+    return
   end
+  -- A failure before anything was sent, such as curl missing, has already been reported.
+  if require("grammar_vim.state").progress(bufnr) then
+    notify.info(active_config.provider .. " is checking...")
+  end
+end
+
+---Stops the check running on the buffer; marks it already showed stay.
+---@param bufnr integer|nil Defaults to the current buffer
+function M.cancel(bufnr)
+  if not require("grammar_vim.check").cancel(bufnr or vim.api.nvim_get_current_buf()) then
+    notify.info("no check is running in this buffer")
+    return
+  end
+  notify.info("check cancelled")
+end
+
+---Stops the running check and removes every mark from the buffer.
+---@param bufnr integer|nil Defaults to the current buffer
+function M.clear(bufnr)
+  local ok, err = require("grammar_vim.check").clear(bufnr or vim.api.nvim_get_current_buf())
+  if not ok then
+    notify.error(err --[[@as string]])
+  end
+end
+
+---Progress of the check running on the buffer, for a statusline: empty when idle. Redraw on `User GrammarVimStatus`.
+---@param bufnr integer|nil Defaults to the current buffer
+---@return string
+function M.status(bufnr)
+  return require("grammar_vim.status").line(bufnr or vim.api.nvim_get_current_buf())
 end
 
 return M

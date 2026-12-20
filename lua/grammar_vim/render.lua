@@ -16,9 +16,11 @@ local UNLOAD_EVENTS = { "BufUnload", "BufWipeout" }
 ---@field start_row integer 0-based
 ---@field end_row integer 0-based, exclusive; -1 for the end of the buffer
 
----@class grammar_vim.RenderOptions
----@field rows? grammar_vim.RowRange Rows whose marks are replaced; the whole buffer by default
+---@class grammar_vim.AddOptions
 ---@field virtual_text? grammar_vim.VirtualTextMode Only `"always"` adds explanations to the line marks
+
+---@class grammar_vim.RenderOptions: grammar_vim.AddOptions
+---@field rows? grammar_vim.RowRange Rows whose marks are replaced; the whole buffer by default
 
 local M = {}
 
@@ -96,19 +98,6 @@ local function forget_if_cleared(bufnr, extmark_id)
   end
 end
 
----@param bufnr integer
-local function forget_on_unload(bufnr)
-  local group = vim.api.nvim_create_augroup(AUGROUP, { clear = false })
-  vim.api.nvim_clear_autocmds({ group = group, buffer = bufnr, event = UNLOAD_EVENTS })
-  vim.api.nvim_create_autocmd(UNLOAD_EVENTS, {
-    group = group,
-    buffer = bufnr,
-    callback = function()
-      state.forget(bufnr)
-    end,
-  })
-end
-
 ---@param mark vim.api.keyset.get_extmark_item
 ---@return boolean
 local function is_explained_line_mark(mark)
@@ -164,22 +153,43 @@ local function with_current_range(bufnr, mark)
   return current
 end
 
----Replaces the marks in `opts.rows` (the whole buffer by default): one highlight per span, one sign per line using
----the line's highest-priority category, and with `virtual_text = "always"` the line's explanations. Suggestions whose
----text no longer matches the buffer are skipped.
+---Drops everything known about the buffer, and stops its running check, once it is unloaded or wiped. Safe to call
+---repeatedly.
 ---@param bufnr integer
----@param suggestions grammar_vim.Suggestion[]
----@param opts grammar_vim.RenderOptions|nil
----@return integer shown
-function M.show(bufnr, suggestions, opts)
-  opts = opts or {}
-  local rows = opts.rows or { start_row = 0, end_row = -1 }
-  highlights.define()
-  forget_on_unload(bufnr)
+function M.forget_on_unload(bufnr)
+  local group = vim.api.nvim_create_augroup(AUGROUP, { clear = false })
+  vim.api.nvim_clear_autocmds({ group = group, buffer = bufnr, event = UNLOAD_EVENTS })
+  vim.api.nvim_create_autocmd(UNLOAD_EVENTS, {
+    group = group,
+    buffer = bufnr,
+    callback = function()
+      state.forget(bufnr)
+    end,
+  })
+end
+
+---Removes the marks in `rows` (the whole buffer by default) and forgets their suggestions.
+---@param bufnr integer
+---@param rows grammar_vim.RowRange|nil
+function M.clear(bufnr, rows)
+  rows = rows or { start_row = 0, end_row = -1 }
   vim.api.nvim_buf_clear_namespace(bufnr, NAMESPACE, rows.start_row, rows.end_row)
   for _, extmark_id in ipairs(state.extmark_ids(bufnr)) do
     forget_if_cleared(bufnr, extmark_id)
   end
+end
+
+---Adds marks without removing any: one highlight per span, one sign per line using the line's highest-priority
+---category, and with `virtual_text = "always"` the line's explanations. Suggestions whose text no longer matches the
+---buffer are skipped.
+---@param bufnr integer
+---@param suggestions grammar_vim.Suggestion[]
+---@param opts grammar_vim.AddOptions|nil
+---@return integer shown
+function M.add(bufnr, suggestions, opts)
+  opts = opts or {}
+  highlights.define()
+  M.forget_on_unload(bufnr)
   if opts.virtual_text ~= "always" then
     drop_line_explanations(bufnr)
   end
@@ -193,6 +203,17 @@ function M.show(bufnr, suggestions, opts)
     mark_line(bufnr, row, row_suggestions, opts.virtual_text == "always")
   end
   return #shown
+end
+
+---Replaces the marks in `opts.rows` (the whole buffer by default) with the suggestions; see `add`.
+---@param bufnr integer
+---@param suggestions grammar_vim.Suggestion[]
+---@param opts grammar_vim.RenderOptions|nil
+---@return integer shown
+function M.show(bufnr, suggestions, opts)
+  opts = opts or {}
+  M.clear(bufnr, opts.rows)
+  return M.add(bufnr, suggestions, opts)
 end
 
 ---Suggestions whose span currently covers the position, with `range` read from their extmark, ordered by column.
