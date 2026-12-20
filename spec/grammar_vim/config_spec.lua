@@ -37,7 +37,7 @@ local function expected_defaults()
     language = "en-US",
     categories = vim.deepcopy(CATEGORIES),
     filetypes = {},
-    virtual_text = true,
+    virtual_text = "cursor",
     wrap = true,
     timeout = 30000,
   }
@@ -178,9 +178,14 @@ describe("grammar_vim.config", function()
         message = "timeout: expected number, got string",
       },
       {
-        label = "rejects a virtual_text that is not a boolean",
+        label = "rejects virtual_text = true",
+        setup_opts = { virtual_text = true },
+        message = 'virtual_text must be "cursor", "always" or false',
+      },
+      {
+        label = "rejects an unknown virtual_text mode",
         setup_opts = { virtual_text = "yes" },
-        message = "virtual_text: expected boolean, got string",
+        message = 'virtual_text must be "cursor", "always" or false',
       },
       {
         label = "rejects a non-positive timeout",
@@ -316,6 +321,16 @@ describe("grammar_vim.config", function()
         assert.same({ nil, failure.message }, { config.resolve(nil, failure.setup_opts) })
       end)
     end
+
+    it("accepts every virtual_text mode", function()
+      local config = require("grammar_vim.config")
+
+      local modes = vim.tbl_map(function(mode)
+        return (config.resolve(nil, { virtual_text = mode }) or {}).virtual_text
+      end, { "cursor", "always", false })
+
+      assert.same({ "cursor", "always", false }, modes)
+    end)
 
     it("rejects a literal api_key without echoing it", function()
       local config = require("grammar_vim.config")

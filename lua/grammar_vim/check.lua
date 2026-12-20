@@ -1,5 +1,6 @@
 local anchor = require("grammar_vim.anchor")
 local api_key = require("grammar_vim.api_key")
+local cursor_hint = require("grammar_vim.cursor_hint")
 local filetype_filter = require("grammar_vim.filetype_filter")
 local findings = require("grammar_vim.findings")
 local http = require("grammar_vim.http")
@@ -42,6 +43,16 @@ local function is_blank(lines)
 end
 
 ---@param run grammar_vim.CheckRun
+local function follow_cursor(run)
+  if run.config.virtual_text ~= "cursor" then
+    cursor_hint.disable(run.bufnr)
+    return
+  end
+  cursor_hint.enable(run.bufnr)
+  cursor_hint.refresh(run.bufnr)
+end
+
+---@param run grammar_vim.CheckRun
 ---@param response grammar_vim.HttpResponse
 local function show_response(run, response)
   local found, parse_err = run.adapter.parse_response(response.status, response.body)
@@ -50,13 +61,12 @@ local function show_response(run, response)
     return
   end
   local suggestions = anchor.locate(findings.in_categories(found, run.config.categories), run.lines, run.first_row)
-  run.on_done(
-    nil,
-    render.show(run.bufnr, suggestions, {
-      rows = { start_row = run.first_row, end_row = run.end_row },
-      virtual_text = run.config.virtual_text,
-    })
-  )
+  local shown = render.show(run.bufnr, suggestions, {
+    rows = { start_row = run.first_row, end_row = run.end_row },
+    virtual_text = run.config.virtual_text,
+  })
+  follow_cursor(run)
+  run.on_done(nil, shown)
 end
 
 ---@param run grammar_vim.CheckRun

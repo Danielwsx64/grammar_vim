@@ -193,6 +193,7 @@ describe("grammar_vim.check", function()
       local check = require("grammar_vim.check")
       local render = require("grammar_vim.render")
       local bufnr = vim.api.nvim_create_buf(false, true)
+      require("grammar_vim").setup({ virtual_text = "always" })
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, {
         "I recieved your letter.",
         "I write in order to be able to answer you.",
@@ -222,18 +223,53 @@ describe("grammar_vim.check", function()
       assert.same({
         outcome = { nil, 3 },
         explanations = {
-          { 0, { { "Correctness: Spelling.", "GrammarVimVirtualTextCorrectness" } } },
-          { 1, { { "Clarity: Wordy.", "GrammarVimVirtualTextClarity" } } },
+          { 0, { { "Correctness: received — Spelling.", "GrammarVimVirtualTextCorrectness" } } },
+          { 1, { { "Clarity: to — Wordy.", "GrammarVimVirtualTextClarity" } } },
           {
             2,
             {
               {
-                "False friend: Eventually means in the end, not possibly.",
+                "False friend: possibly — Eventually means in the end, not possibly.",
                 "GrammarVimVirtualTextFalseFriend",
               },
             },
           },
         },
+      }, { outcome = outcome, explanations = explanations })
+    end)
+
+    it("shows the explanation under the cursor when the reply arrives", function()
+      vim.system = function(_command, _opts, on_exit)
+        on_exit({ code = 0, signal = 0, stdout = ANTHROPIC_REPLY, stderr = "" })
+        return {}
+      end
+      local check = require("grammar_vim.check")
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat.", "It is very big." })
+      vim.api.nvim_win_set_buf(0, bufnr)
+      vim.api.nvim_win_set_cursor(0, { 1, 3 })
+      local outcome
+
+      check.start(bufnr, require("grammar_vim.config").get(), nil, function(...)
+        outcome = { ... }
+      end)
+      vim.wait(1000, function()
+        return outcome ~= nil
+      end)
+      local explanations = vim.tbl_map(
+        function(mark)
+          return { mark[2], mark[4].virt_text }
+        end,
+        vim.tbl_filter(function(mark)
+          return mark[4].virt_text ~= nil
+        end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      )
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        outcome = { nil, 2 },
+        explanations = { { 0, { { "Correctness: have — Agreement.", "GrammarVimVirtualTextCorrectness" } } } },
       }, { outcome = outcome, explanations = explanations })
     end)
 

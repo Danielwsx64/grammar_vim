@@ -10,7 +10,7 @@ local OPTION_TYPES = {
   language = "string",
   categories = "table",
   filetypes = "table",
-  virtual_text = "boolean",
+  virtual_text = { "string", "boolean" },
   wrap = "boolean",
   timeout = "number",
 }
@@ -27,7 +27,11 @@ local PROVIDER_FIELD_TYPES = {
 
 local REQUIRED_PROVIDER_FIELDS = { "adapter", "model", "base_url" }
 
+local VIRTUAL_TEXT_MODES = { cursor = true, always = true }
+
 local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
+
+---@alias grammar_vim.VirtualTextMode "cursor"|"always"|false
 
 ---@alias grammar_vim.Adapter "anthropic"|"gemini"|"openai"|"ollama"
 
@@ -57,7 +61,7 @@ local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 ---@field language? string
 ---@field categories? grammar_vim.Category[]
 ---@field filetypes? string[]
----@field virtual_text? boolean Show each suggestion's category and explanation at the end of its line
+---@field virtual_text? grammar_vim.VirtualTextMode Where each suggestion's category, fix and explanation are shown
 ---@field wrap? boolean
 ---@field timeout? integer Milliseconds
 
@@ -69,7 +73,7 @@ local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 ---@field language string
 ---@field categories grammar_vim.Category[]
 ---@field filetypes string[]
----@field virtual_text boolean
+---@field virtual_text grammar_vim.VirtualTextMode
 ---@field wrap boolean
 ---@field timeout integer
 
@@ -118,7 +122,7 @@ local function default_config()
     language = "en-US",
     categories = category.names(),
     filetypes = {},
-    virtual_text = true,
+    virtual_text = "cursor",
     wrap = true,
     timeout = 30000,
   }
@@ -181,6 +185,15 @@ local function check_categories(value)
     end
   end
   return true
+end
+
+---@param value string|boolean
+---@return true|nil, string|nil
+local function check_virtual_text(value)
+  if value == false or VIRTUAL_TEXT_MODES[value] then
+    return true
+  end
+  return nil, 'virtual_text must be "cursor", "always" or false'
 end
 
 ---@param value number
@@ -345,6 +358,7 @@ local OPTION_CHECKS = {
     return check_string_list("filetypes", value)
   end,
   timeout = check_timeout,
+  virtual_text = check_virtual_text,
 }
 
 ---@param name string

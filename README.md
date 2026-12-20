@@ -15,7 +15,7 @@ Press a key and grammar_vim sends the current buffer (or a selection) to an LLM 
 
 - **Bring your own LLM**: Anthropic (Claude), Google (Gemini), OpenAI and Ollama (local), each with a configurable model and endpoint.
 - **Inline marks**: suggestions are underlined in place and their lines are flagged in the sign column.
-- **Categorized, explained suggestions**: each one fixes a single word, phrase or sentence and is labelled Correctness, Clarity, Engagement, Delivery or False friend / literal translation, with a one-line reason at the end of its line.
+- **Categorized, explained suggestions**: each one fixes a single word, phrase or sentence and is labelled Correctness, Clarity, Engagement, Delivery or False friend / literal translation, with the fix and a one-line reason shown at the end of the line when the cursor is on it.
 - **Fast navigation**: jump to the next/previous suggestion, preview the explanation in a float.
 - **Apply or dismiss**: one keystroke per fix, one undo step per fix.
 - **Picker**: list all suggestions with Telescope, or with `vim.ui.select` when Telescope isn't installed.
@@ -105,7 +105,7 @@ require("grammar_vim").setup({
   language = "en-US",
   categories = { "correctness", "clarity", "engagement", "delivery", "false_friend" },
   filetypes = {},
-  virtual_text = true,
+  virtual_text = "cursor",
   wrap = true,
   timeout = 30000,
 })
@@ -120,7 +120,7 @@ require("grammar_vim").setup({
 | `language` | English variant suggestions should follow | `"en-US"` |
 | `categories` | Suggestion categories to ask for and show: `correctness`, `clarity`, `engagement`, `delivery`, `false_friend`. Must not be empty | All |
 | `filetypes` | Filetypes allowed to be checked (empty means any buffer) | `{}` |
-| `virtual_text` | Show each suggestion's category and explanation at the end of its line | `true` |
+| `virtual_text` | Where to show `Category: fix — explanation`: `"cursor"` for the suggestion under the cursor, `"always"` for every suggestion on each marked line, `false` for nowhere | `"cursor"` |
 | `wrap` | Whether next/previous wraps around at the ends of the buffer | `true` |
 | `timeout` | How long to wait for the provider, in milliseconds | `30000` |
 
@@ -182,7 +182,7 @@ Only `check` is available so far; the other subcommands are planned.
 
 ### Checking
 
-`:Grammar check` sends the buffer to the active provider in the background, so you can keep editing. With a range (`:'<,'>Grammar check`, `:10,20Grammar check`, or `<Plug>(GrammarVimCheck)` in visual mode) only those lines are sent; a characterwise selection is widened to whole lines, and marks outside the range stay in place. When `filetypes` is not empty, a buffer whose filetype is not listed is refused and nothing is sent. When the reply arrives, each flagged span is underlined with its category's highlight and each affected line gets a `●` sign, coloured by the most important category on that line (correctness, clarity, engagement, delivery, then false friend). Each suggestion targets one word, phrase or sentence, never the whole text. With `virtual_text` on, the end of each marked line shows `Category: explanation` for every suggestion on it, listed from left to right. Only the `categories` you enabled are asked for and shown. Running the check again stops a check still running on that buffer and replaces the previous marks. When nothing is flagged, you get a message saying the text looks clean.
+`:Grammar check` sends the buffer to the active provider in the background, so you can keep editing. With a range (`:'<,'>Grammar check`, `:10,20Grammar check`, or `<Plug>(GrammarVimCheck)` in visual mode) only those lines are sent; a characterwise selection is widened to whole lines, and marks outside the range stay in place. When `filetypes` is not empty, a buffer whose filetype is not listed is refused and nothing is sent. When the reply arrives, each flagged span is underlined with its category's highlight and each affected line gets a `●` sign, coloured by the most important category on that line (correctness, clarity, engagement, delivery, then false friend). Each suggestion targets one word, phrase or sentence, never the whole text. With `virtual_text = "cursor"` (the default), resting the cursor on a marked word in normal mode shows `Category: fix — explanation` (or `Category: explanation` when there is no direct fix) at the end of the line; it hides when the cursor leaves the word, when you edit the word, or in insert mode. With `"always"`, every marked line shows this for all its suggestions, from left to right. The text is virtual text on the buffer, so another window showing the same buffer shows it too. Only the `categories` you enabled are asked for and shown. Running the check again stops a check still running on that buffer and replaces the previous marks. When nothing is flagged, you get a message saying the text looks clean.
 
 Every adapter asks the model for the same structured reply, so marks look the same whichever provider you use:
 
