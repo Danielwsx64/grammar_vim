@@ -61,5 +61,17 @@ describe("grammar_vim.provider_error", function()
 
       assert.are.equal("work rejected the API key (HTTP 403); check api_key_cmd (pass)", message)
     end)
+
+    it("suggests starting ollama when it cannot be reached", function()
+      local provider_error = require("grammar_vim.provider_error")
+
+      local message = provider_error.describe({
+        name = "ollama",
+        provider = { adapter = "ollama", model = "llama", base_url = "http://localhost:11434" },
+        timeout = 1000,
+      }, { kind = "network" })
+
+      assert.are.equal("could not reach ollama at http://localhost:11434; is ollama serve running?", message)
+    end)
   end)
 end)

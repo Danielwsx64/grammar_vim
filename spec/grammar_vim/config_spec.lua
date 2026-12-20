@@ -222,6 +222,11 @@ describe("grammar_vim.config", function()
         message = "providers.anthropic.api_key_cmd must be a non-empty list of strings",
       },
       {
+        label = "rejects a num_ctx that is not a positive integer",
+        setup_opts = { providers = { ollama = { num_ctx = 0 } } },
+        message = "providers.ollama.num_ctx must be a positive integer",
+      },
+      {
         label = "rejects a model that would change the endpoint",
         setup_opts = { providers = { gemini = { model = "../files?x=1" } } },
         message = "providers.gemini.model must contain only letters, digits, dots, dashes, underscores, colons and slashes",

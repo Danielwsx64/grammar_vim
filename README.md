@@ -7,7 +7,7 @@
 ![license: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 > [!WARNING]
-> **Work in progress.** Configuration, API key resolution, the health check and `:Grammar check` on the buffer or a selection (Anthropic and Gemini adapters) are implemented. Everything else below describes the planned API, which may still change.
+> **Work in progress.** Configuration, API key resolution, the health check and `:Grammar check` on the buffer or a selection, with all four adapters, are implemented. Everything else below describes the planned API, which may still change.
 
 Press a key and grammar_vim sends the current buffer (or a selection) to an LLM (Claude, Gemini, OpenAI, or a local model). It underlines spelling, grammar, style and clarity issues in place. You can jump between them, read the explanation, and apply or dismiss each fix without leaving the editor.
 
@@ -132,6 +132,7 @@ Each entry in `providers` accepts:
 | `adapter` | Request format: `"anthropic"`, `"gemini"`, `"openai"` or `"ollama"`. Built-in entries default to their own name; your own entries must set it |
 | `model` | Model name (letters, digits, `.`, `-`, `_`, `:` and `/`) |
 | `base_url` | API endpoint. Must use `https://`; `http://` is allowed only for `localhost`, `127.0.0.1` and `[::1]` |
+| `num_ctx` | Context window in tokens, sent to `ollama` only. Unset uses the server's default |
 | `api_version` | API version sent to the provider (letters, digits, `.`, `-`, `_`). Defaults to the adapter's version: `2023-06-01` for `anthropic`, `v1beta` for `gemini` |
 | `api_key_env` | Environment variable holding the key, or `false` to turn off a built-in one |
 | `api_key_cmd` | Command (a list of strings) whose output is the key |
@@ -180,7 +181,11 @@ Only `check` is available so far; the other subcommands are planned.
 
 `:Grammar check` sends the buffer to the active provider in the background, so you can keep editing. With a range (`:'<,'>Grammar check`, `:10,20Grammar check`, or `<Plug>(GrammarVimCheck)` in visual mode) only those lines are sent; a characterwise selection is widened to whole lines, and marks outside the range stay in place. When `filetypes` is not empty, a buffer whose filetype is not listed is refused and nothing is sent. When the reply arrives, each flagged span is underlined with its category's highlight and each affected line gets a `●` sign, coloured by the most important category on that line (correctness, clarity, engagement, delivery, then false friend). Running the check again stops a check still running on that buffer and replaces the previous marks. When nothing is flagged, you get a message saying the text looks clean.
 
-Only the `anthropic` and `gemini` adapters are available for now. Selecting a provider that uses another adapter gives an error.
+Every adapter asks the model for the same structured reply, so marks look the same whichever provider you use:
+
+- `anthropic` and `gemini`: cloud APIs with a key.
+- `openai`: OpenAI, or any endpoint compatible with its Chat Completions API and structured outputs (Groq, OpenRouter, LM Studio, llama.cpp server, Ollama's `/v1`). Without a key source, no `Authorization` header is sent.
+- `ollama`: a local Ollama server. No key is needed unless it sits behind an authenticating proxy (then set `api_key_env` or `api_key_cmd`). Pull the model first (`ollama pull <model>`); if the server isn't running, the error asks whether `ollama serve` is up. Local models are slower, so raise `timeout` if checks time out. Ollama's default context window is small and it silently drops the start of longer prompts, so set `num_ctx` for long buffers.
 
 ### Keymaps
 

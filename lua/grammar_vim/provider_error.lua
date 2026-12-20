@@ -1,5 +1,9 @@
 local api_key = require("grammar_vim.api_key")
 
+local NETWORK_HINTS = {
+  ollama = "is ollama serve running?",
+}
+
 ---@class grammar_vim.ProviderErrorContext
 ---@field name string Provider entry name
 ---@field provider grammar_vim.InternalProviderConfig
@@ -30,7 +34,8 @@ local DESCRIPTIONS = {
       .. context.name
       .. " at "
       .. context.provider.base_url
-      .. "; check the connection and base_url"
+      .. "; "
+      .. (NETWORK_HINTS[context.provider.adapter] or "check the connection and base_url")
   end,
   bad_request = function(context, err)
     return context.name

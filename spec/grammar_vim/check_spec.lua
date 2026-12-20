@@ -256,22 +256,53 @@ describe("grammar_vim.check", function()
       assert.same({ { "echo", "curl", 'header = "x-api-key: sk-from-command"' }, { nil, 0 } }, { commands, outcome })
     end)
 
-    it("refuses an empty buffer and an adapter that is not available", function()
+    it("refuses a buffer without text", function()
       local check = require("grammar_vim.check")
-      local empty = vim.api.nvim_create_buf(false, true)
-      local filled = vim.api.nvim_create_buf(false, true)
-      vim.api.nvim_buf_set_lines(filled, 0, -1, false, { "Text." })
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "", "  " })
 
-      local empty_result = { check.start(empty, require("grammar_vim.config").get(), nil, function() end) }
-      require("grammar_vim").setup({ provider = "openai" })
-      local adapter_result = { check.start(filled, require("grammar_vim.config").get(), nil, function() end) }
-      vim.api.nvim_buf_delete(empty, { force = true })
-      vim.api.nvim_buf_delete(filled, { force = true })
+      local result = { check.start(bufnr, require("grammar_vim.config").get(), nil, function() end) }
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ nil, "there is no text to check" }, result)
+    end)
+
+    it("checks with ollama without resolving a key", function()
+      local calls = {}
+      vim.system = function(command, opts, on_exit)
+        local config_path = command[vim.fn.index(command, "--config") + 2]
+        table.insert(calls, { url = command[#command], config = vim.fn.readfile(config_path) })
+        local reply = vim.json.encode({
+          done = true,
+          message = {
+            content = vim.json.encode({
+              suggestions = {
+                { line = 1, original = "has", replacement = "have", category = "correctness", message = "Agreement." },
+              },
+            }),
+          },
+        })
+        on_exit({ code = 0, signal = 0, stdout = reply .. "\n__grammar_vim_status__:200", stderr = "" })
+        return { opts = opts }
+      end
+      require("grammar_vim").setup({ provider = "ollama" })
+      local check = require("grammar_vim.check")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+      local outcome
+
+      check.start(bufnr, require("grammar_vim.config").get(), nil, function(...)
+        outcome = { ... }
+      end)
+      vim.wait(1000, function()
+        return outcome ~= nil
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
 
       assert.same({
-        { nil, "there is no text to check" },
-        { nil, "adapter openai is not available yet; use the anthropic or gemini adapter" },
-      }, { empty_result, adapter_result })
+        { { url = "http://localhost:11434/api/chat", config = { 'header = "content-type: application/json"' } } },
+        { nil, 1 },
+      }, { calls, outcome })
     end)
 
     it("sends only the selected lines and keeps marks outside them", function()

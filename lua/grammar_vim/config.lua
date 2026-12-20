@@ -19,6 +19,7 @@ local PROVIDER_FIELD_TYPES = {
   model = "string",
   base_url = "string",
   api_version = "string",
+  num_ctx = "number",
   api_key_env = { "string", "boolean" },
   api_key_cmd = "table",
 }
@@ -34,6 +35,7 @@ local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 ---@field model? string
 ---@field base_url? string
 ---@field api_version? string API version sent to the provider; each adapter has a default
+---@field num_ctx? integer Context window in tokens (ollama only)
 ---@field api_key_env? string|false Environment variable holding the key; `false` disables it
 ---@field api_key_cmd? string[] Command whose stdout is the key; wins over `api_key_env`
 
@@ -42,6 +44,7 @@ local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 ---@field model string
 ---@field base_url string
 ---@field api_version? string
+---@field num_ctx? integer
 ---@field api_key_env? string|false
 ---@field api_key_cmd? string[]
 
@@ -244,6 +247,12 @@ local PROVIDER_FIELD_CHECKS = {
       return true
     end
     return nil, prefix .. ".api_version must contain only letters, digits, dots, dashes and underscores"
+  end,
+  num_ctx = function(prefix, value)
+    if value >= 1 and value % 1 == 0 then
+      return true
+    end
+    return nil, prefix .. ".num_ctx must be a positive integer"
   end,
   api_key_env = function(prefix, value)
     if value == true then
