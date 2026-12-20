@@ -40,6 +40,7 @@ local function expected_defaults()
     virtual_text = "cursor",
     wrap = true,
     timeout = 30000,
+    chunk_size = 6000,
   }
 end
 
@@ -286,6 +287,26 @@ describe("grammar_vim.config", function()
         label = "rejects a fractional timeout",
         setup_opts = { timeout = 1.5 },
         message = "timeout: expected a positive integer of milliseconds",
+      },
+      {
+        label = "rejects a wrong chunk_size type",
+        setup_opts = { chunk_size = "large" },
+        message = "chunk_size: expected number, got string",
+      },
+      {
+        label = "rejects a zero chunk_size",
+        setup_opts = { chunk_size = 0 },
+        message = "chunk_size: expected a positive integer of characters",
+      },
+      {
+        label = "rejects a negative chunk_size",
+        setup_opts = { chunk_size = -100 },
+        message = "chunk_size: expected a positive integer of characters",
+      },
+      {
+        label = "rejects a fractional chunk_size",
+        setup_opts = { chunk_size = 2.5 },
+        message = "chunk_size: expected a positive integer of characters",
       },
       {
         label = "rejects a provider entry that is not a table",

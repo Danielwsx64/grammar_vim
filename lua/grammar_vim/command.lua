@@ -20,6 +20,16 @@ local SUBCOMMANDS = {
       require("grammar_vim").check({ line_range = command_line_range(opts) })
     end,
   },
+  cancel = {
+    impl = function()
+      require("grammar_vim").cancel()
+    end,
+  },
+  clear = {
+    impl = function()
+      require("grammar_vim").clear()
+    end,
+  },
 }
 
 local M = {}

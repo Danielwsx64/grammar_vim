@@ -315,6 +315,116 @@ describe("grammar_vim.render", function()
     end)
   end)
 
+  describe("clear()", function()
+    it("removes every mark and forgets the suggestions", function()
+      local render = require("grammar_vim.render")
+      local state = require("grammar_vim.state")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          message = "Agreement.",
+        },
+      })
+
+      render.clear(bufnr)
+      local marks = vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, {})
+      local remembered = state.extmark_ids(bufnr)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ {}, {} }, { marks, remembered })
+    end)
+
+    it("keeps the marks outside the given rows", function()
+      local render = require("grammar_vim.render")
+      local state = require("grammar_vim.state")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "one has", "two has" })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 4, end_row = 0, end_col = 7 },
+          original = "has",
+          message = "Agreement.",
+        },
+        {
+          id = "2",
+          category = "correctness",
+          range = { start_row = 1, start_col = 4, end_row = 1, end_col = 7 },
+          original = "has",
+          message = "Agreement.",
+        },
+      })
+
+      render.clear(bufnr, { start_row = 1, end_row = 2 })
+      local rows = vim.tbl_map(function(mark)
+        return mark[2]
+      end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, {}))
+      local remembered = vim.tbl_map(function(extmark_id)
+        return state.suggestion_for(bufnr, extmark_id).id
+      end, state.extmark_ids(bufnr))
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ { 0, 0 }, { "1" } }, { rows, remembered })
+    end)
+  end)
+
+  describe("add()", function()
+    it("keeps the existing marks and skips suggestions whose text changed", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "one has", "two has" })
+      render.add(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 4, end_row = 0, end_col = 7 },
+          original = "has",
+          message = "Agreement.",
+        },
+      })
+
+      local shown = render.add(bufnr, {
+        {
+          id = "1",
+          category = "clarity",
+          range = { start_row = 1, start_col = 4, end_row = 1, end_col = 7 },
+          original = "has",
+          message = "Kept.",
+        },
+        {
+          id = "2",
+          category = "clarity",
+          range = { start_row = 1, start_col = 0, end_row = 1, end_col = 3 },
+          original = "six",
+          message = "Changed.",
+        },
+      })
+      local marks = vim.tbl_map(function(mark)
+        return { mark[2], mark[3], mark[4].hl_group or mark[4].sign_hl_group }
+      end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      table.sort(marks, function(mark_one, mark_two)
+        return vim.inspect(mark_one) < vim.inspect(mark_two)
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        1,
+        {
+          { 0, 0, "GrammarVimSignCorrectness" },
+          { 0, 4, "GrammarVimCorrectness" },
+          { 1, 0, "GrammarVimSignClarity" },
+          { 1, 4, "GrammarVimClarity" },
+        },
+      }, { shown, marks })
+    end)
+  end)
+
   describe("suggestions_at()", function()
     it("returns the suggestion under the position with its current range after an edit", function()
       local render = require("grammar_vim.render")

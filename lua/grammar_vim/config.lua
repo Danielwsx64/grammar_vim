@@ -13,6 +13,7 @@ local OPTION_TYPES = {
   virtual_text = { "string", "boolean" },
   wrap = "boolean",
   timeout = "number",
+  chunk_size = "number",
 }
 
 local PROVIDER_FIELD_TYPES = {
@@ -64,6 +65,7 @@ local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 ---@field virtual_text? grammar_vim.VirtualTextMode Where each suggestion's category, fix and explanation are shown
 ---@field wrap? boolean
 ---@field timeout? integer Milliseconds
+---@field chunk_size? integer Most characters sent per request; longer text is split at paragraphs
 
 ---@class grammar_vim.InternalConfig
 ---@field provider string
@@ -76,6 +78,7 @@ local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 ---@field virtual_text grammar_vim.VirtualTextMode
 ---@field wrap boolean
 ---@field timeout integer
+---@field chunk_size integer
 
 local M = {}
 
@@ -125,6 +128,7 @@ local function default_config()
     virtual_text = "cursor",
     wrap = true,
     timeout = 30000,
+    chunk_size = 6000,
   }
 end
 
@@ -196,13 +200,16 @@ local function check_virtual_text(value)
   return nil, 'virtual_text must be "cursor", "always" or false'
 end
 
----@param value number
----@return true|nil, string|nil
-local function check_timeout(value)
-  if value <= 0 or value % 1 ~= 0 then
-    return nil, "timeout: expected a positive integer of milliseconds"
+---@param name string
+---@param unit string
+---@return fun(value: number): true|nil, string|nil
+local function positive_integer_check(name, unit)
+  return function(value)
+    if value <= 0 or value % 1 ~= 0 then
+      return nil, name .. ": expected a positive integer of " .. unit
+    end
+    return true
   end
-  return true
 end
 
 ---@param value table
@@ -357,7 +364,8 @@ local OPTION_CHECKS = {
   filetypes = function(value)
     return check_string_list("filetypes", value)
   end,
-  timeout = check_timeout,
+  timeout = positive_integer_check("timeout", "milliseconds"),
+  chunk_size = positive_integer_check("chunk_size", "characters"),
   virtual_text = check_virtual_text,
 }
 
