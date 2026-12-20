@@ -26,8 +26,8 @@ Table of Contents                              *grammar_vim-table-of-contents*
 
   [!WARNING] **Work in progress.** Configuration, API key resolution, the health
   check and `:Grammar check` on the buffer or a selection, with all four
-  adapters, are implemented. Everything else below describes the planned API,
-  which may still change.
+  adapters, categorized suggestions and their explanations are implemented.
+  Everything else below describes the planned API, which may still change.
 Press a key and grammar_vim sends the current buffer (or a selection) to an LLM
 (Claude, Gemini, OpenAI, or a local model). It underlines spelling, grammar,
 style and clarity issues in place. You can jump between them, read the
@@ -38,6 +38,7 @@ FEATURES (PLANNED)                *grammar_vim-grammar_vim-features-(planned)*
 
 - **Bring your own LLM**: Anthropic (Claude), Google (Gemini), OpenAI and Ollama (local), each with a configurable model and endpoint.
 - **Inline marks**: suggestions are underlined in place and their lines are flagged in the sign column.
+- **Categorized, explained suggestions**: each one fixes a single word, phrase or sentence and is labelled Correctness, Clarity, Engagement, Delivery or False friend / literal translation, with the fix and a one-line reason shown at the end of the line when the cursor is on it.
 - **Fast navigation**: jump to the next/previous suggestion, preview the explanation in a float.
 - **Apply or dismiss**: one keystroke per fix, one undo step per fix.
 - **Picker**: list all suggestions with Telescope, or with `vim.ui.select` when Telescope isn’t installed.
@@ -139,51 +140,57 @@ provider you didn’t choose. `:checkhealth grammar_vim` shows the same error.
       language = "en-US",
       categories = { "correctness", "clarity", "engagement", "delivery", "false_friend" },
       filetypes = {},
+      virtual_text = "cursor",
       wrap = true,
       timeout = 30000,
     })
 <
 
-  -----------------------------------------------------------------------
-  Option                  Purpose                 Default
-  ----------------------- ----------------------- -----------------------
-  provider                Name of the active      "anthropic"
-                          entry in providers
+  ------------------------------------------------------------------------------
+  Option                  Purpose                        Default
+  ----------------------- ------------------------------ -----------------------
+  provider                Name of the active entry in    "anthropic"
+                          providers
 
-  providers               Settings for each       anthropic, gemini,
-                          provider, see below     openai, ollama
+  providers               Settings for each provider,    anthropic, gemini,
+                          see below                      openai, ollama
 
-  styles                  Named writing-style     professional, natural,
-                          instructions (audience, technical
-                          formality, domain).
-                          Merged with the presets
+  styles                  Named writing-style            professional, natural,
+                          instructions (audience,        technical
+                          formality, domain). Merged
+                          with the presets
 
-  style                   Name of the active      "natural"
-                          entry in styles
+  style                   Name of the active entry in    "natural"
+                          styles
 
-  language                English variant         "en-US"
-                          suggestions should
-                          follow
+  language                English variant suggestions    "en-US"
+                          should follow
 
-  categories              Suggestion categories   All
-                          to show: correctness,
-                          clarity, engagement,
-                          delivery, false_friend
+  categories              Suggestion categories to ask   All
+                          for and show: correctness,
+                          clarity, engagement, delivery,
+                          false_friend. Must not be
+                          empty
 
-  filetypes               Filetypes allowed to be {}
-                          checked (empty means
-                          any buffer)
+  filetypes               Filetypes allowed to be        {}
+                          checked (empty means any
+                          buffer)
 
-  wrap                    Whether next/previous   true
-                          wraps around at the
-                          ends of the buffer
+  virtual_text            Where to show                  "cursor"
+                          Category: fix — explanation:
+                          "cursor" for the suggestion
+                          under the cursor, "always" for
+                          every suggestion on each
+                          marked line, false for nowhere
 
-  timeout                 How long to wait for    30000
-                          the provider, in
-                          milliseconds
-  -----------------------------------------------------------------------
-`categories` and `wrap` are validated now and take effect once the features
-that use them ship.
+  wrap                    Whether next/previous wraps    true
+                          around at the ends of the
+                          buffer
+
+  timeout                 How long to wait for the       30000
+                          provider, in milliseconds
+  ------------------------------------------------------------------------------
+`wrap` is validated now and takes effect once next/previous navigation ships.
 
 
 PROVIDERS ~
@@ -286,9 +293,17 @@ range stay in place. When `filetypes` is not empty, a buffer whose filetype is
 not listed is refused and nothing is sent. When the reply arrives, each flagged
 span is underlined with its category’s highlight and each affected line gets
 a `●` sign, coloured by the most important category on that line
-(correctness, clarity, engagement, delivery, then false friend). Running the
-check again stops a check still running on that buffer and replaces the
-previous marks. When nothing is flagged, you get a message saying the text
+(correctness, clarity, engagement, delivery, then false friend). Each
+suggestion targets one word, phrase or sentence, never the whole text. With
+`virtual_text = "cursor"` (the default), resting the cursor on a marked word in
+normal mode shows `Category: fix — explanation` (or `Category: explanation`
+when there is no direct fix) at the end of the line; it hides when the cursor
+leaves the word, when you edit the word, or in insert mode. With `"always"`,
+every marked line shows this for all its suggestions, from left to right. The
+text is virtual text on the buffer, so another window showing the same buffer
+shows it too. Only the `categories` you enabled are asked for and shown.
+Running the check again stops a check still running on that buffer and replaces
+the previous marks. When nothing is flagged, you get a message saying the text
 looks clean.
 
 Every adapter asks the model for the same structured reply, so marks look the
@@ -338,21 +353,34 @@ HIGHLIGHT GROUPS ~
 Every group is defined with `default = true`, so your colorscheme or your own
 `:highlight` definitions win.
 
-  -------------------------------------------------------------------------------------------------------------------
-  Category       Span group              Default link               Sign group                  Default link
-  -------------- ----------------------- -------------------------- --------------------------- ---------------------
-  Correctness    GrammarVimCorrectness   DiagnosticUnderlineError   GrammarVimSignCorrectness   DiagnosticSignError
+  --------------------------------------------------------------------------------------------------------------------
+  Category       Span group              Sign group                  Virtual-text group                 Default link
+                                                                                                        (span / sign
+                                                                                                        and text)
+  -------------- ----------------------- --------------------------- ---------------------------------- --------------
+  Correctness    GrammarVimCorrectness   GrammarVimSignCorrectness   GrammarVimVirtualTextCorrectness   SpellBad /
+                                                                                                        ErrorMsg (red)
 
-  Clarity        GrammarVimClarity       DiagnosticUnderlineWarn    GrammarVimSignClarity       DiagnosticSignWarn
+  Clarity        GrammarVimClarity       GrammarVimSignClarity       GrammarVimVirtualTextClarity       SpellLocal /
+                                                                                                        Directory
+                                                                                                        (blue)
 
-  Engagement     GrammarVimEngagement    DiagnosticUnderlineInfo    GrammarVimSignEngagement    DiagnosticSignInfo
+  Engagement     GrammarVimEngagement    GrammarVimSignEngagement    GrammarVimVirtualTextEngagement    SpellLocal /
+                                                                                                        Directory
+                                                                                                        (blue)
 
-  Delivery       GrammarVimDelivery      DiagnosticUnderlineHint    GrammarVimSignDelivery      DiagnosticSignHint
+  Delivery       GrammarVimDelivery      GrammarVimSignDelivery      GrammarVimVirtualTextDelivery      SpellLocal /
+                                                                                                        Directory
+                                                                                                        (blue)
 
-  False friend / GrammarVimFalseFriend   SpellRare                  GrammarVimSignFalseFriend   Special
-  literal
-  translation
-  -------------------------------------------------------------------------------------------------------------------
+  False friend / GrammarVimFalseFriend   GrammarVimSignFalseFriend   GrammarVimVirtualTextFalseFriend   SpellCap /
+  literal                                                                                               WarningMsg
+  translation                                                                                           (yellow)
+  --------------------------------------------------------------------------------------------------------------------
+The defaults link to spell and message groups, which colorschemes restyle in
+their own tones: red for errors, yellow for wrong terms, blue for improvements.
+The colour names are what most themes use.
+
 
 HEALTH CHECK ~
 
