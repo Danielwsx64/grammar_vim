@@ -45,6 +45,16 @@ local SUBCOMMANDS = {
       require("grammar_vim").preview()
     end,
   },
+  apply = {
+    impl = function()
+      require("grammar_vim").apply()
+    end,
+  },
+  dismiss = {
+    impl = function()
+      require("grammar_vim").dismiss()
+    end,
+  },
 }
 
 local M = {}

@@ -69,8 +69,22 @@ describe("grammar_vim.providers.anthropic", function()
             name = "report_suggestions",
             input = {
               suggestions = {
-                { line = 1, original = "has", replacement = "have", category = "correctness", message = "Agreement." },
-                { line = 1, original = "has", replacement = "have", category = "spelling", message = "Dropped." },
+                {
+                  line = 1,
+                  original = "has",
+                  fix = "replace",
+                  replacement = "have",
+                  category = "correctness",
+                  message = "Agreement.",
+                },
+                {
+                  line = 1,
+                  original = "has",
+                  fix = "replace",
+                  replacement = "have",
+                  category = "spelling",
+                  message = "Dropped.",
+                },
               },
             },
           },
@@ -78,7 +92,16 @@ describe("grammar_vim.providers.anthropic", function()
       })
 
       assert.same({
-        { { line = 1, original = "has", replacement = "have", category = "correctness", message = "Agreement." } },
+        {
+          {
+            line = 1,
+            original = "has",
+            fix = "replace",
+            replacement = "have",
+            category = "correctness",
+            message = "Agreement.",
+          },
+        },
       }, { anthropic.parse_response(200, body) })
     end)
 

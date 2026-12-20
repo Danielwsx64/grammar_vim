@@ -181,11 +181,11 @@ providers = {
 | `:Grammar clear`    | Remove all suggestions from the buffer               |
 | `:Grammar cancel`   | Cancel the running check                             |
 
-`check`, `next`, `prev`, `preview`, `cancel` and `clear` are available so far; the other subcommands are planned.
+`check`, `next`, `prev`, `preview`, `apply`, `dismiss`, `cancel` and `clear` are available so far; `list` is planned.
 
 ### Checking
 
-`:Grammar check` sends the buffer to the active provider in the background, so you can keep editing. With a range (`:'<,'>Grammar check`, `:10,20Grammar check`, or `<Plug>(GrammarVimCheck)` in visual mode) only those lines are sent; a characterwise selection is widened to whole lines, and marks outside the range stay in place. When `filetypes` is not empty, a buffer whose filetype is not listed is refused and nothing is sent. When the reply arrives, each flagged span is underlined with its category's highlight and each affected line gets a `●` sign, coloured by the most important category on that line (correctness, clarity, engagement, delivery, then false friend). Each suggestion targets one word, phrase or sentence, never the whole text. With `virtual_text = "cursor"` (the default), resting the cursor on a marked word in normal mode shows `Category: fix — explanation` (or `Category: explanation` when there is no direct fix) at the end of the line; it hides when the cursor leaves the word, when you edit the word, or in insert mode. With `"always"`, every marked line shows this for all its suggestions, from left to right. The text is virtual text on the buffer, so another window showing the same buffer shows it too. Only the `categories` you enabled are asked for and shown. Running the check again stops a check still running on that buffer and replaces the previous marks. When nothing is flagged, you get a message saying the text looks clean.
+`:Grammar check` sends the buffer to the active provider in the background, so you can keep editing. With a range (`:'<,'>Grammar check`, `:10,20Grammar check`, or `<Plug>(GrammarVimCheck)` in visual mode) only those lines are sent; a characterwise selection is widened to whole lines, and marks outside the range stay in place. When `filetypes` is not empty, a buffer whose filetype is not listed is refused and nothing is sent. When the reply arrives, each flagged span is underlined with its category's highlight and each affected line gets a `●` sign, coloured by the most important category on that line (correctness, clarity, engagement, delivery, then false friend). Each suggestion targets one word, phrase or sentence, never the whole text. With `virtual_text = "cursor"` (the default), resting the cursor on a marked word in normal mode shows `Category: fix — explanation` (`Category: (delete) — explanation` when the fix removes the text, or `Category: explanation` when there is no direct fix) at the end of the line; it hides when the cursor leaves the word, when you edit the word, or in insert mode. With `"always"`, every marked line shows this for all its suggestions, from left to right. The text is virtual text on the buffer, so another window showing the same buffer shows it too. Only the `categories` you enabled are asked for and shown. Running the check again stops a check still running on that buffer and replaces the previous marks. When nothing is flagged, you get a message saying the text looks clean.
 
 A message names the provider when a check starts, and the [statusline](#statusline) can show its progress. Text longer than `chunk_size` characters is split between paragraphs and sent one part at a time; each part's marks appear as soon as its reply arrives, and a failure stops the parts still to come and is reported once. If you edit a flagged fragment while the check runs, its suggestion is dropped instead of being shown in the wrong place; adding or removing lines above a part that has not been checked yet drops that part's suggestions the same way. `:Grammar cancel` stops the running check and keeps the marks already shown. `:Grammar clear` stops it too and removes every mark from the buffer. Closing the buffer stops its check.
 
@@ -201,7 +201,11 @@ Every adapter asks the model for the same structured reply, so marks look the sa
 
 ### Previewing
 
-`:Grammar preview` opens a small float below the cursor for the suggestion under it, showing its category, the original text (`Before`), the proposed text (`After`, or `(no direct fix)`) and the reason. When several suggestions overlap there, each gets its own block, ordered by column. The float never opens on its own and closes as soon as the cursor moves, insert mode starts or you leave the buffer. It uses your `'winborder'`, or a rounded border when that is empty. With no suggestion under the cursor, or only one whose text you changed, a message says so instead.
+`:Grammar preview` opens a small float below the cursor for the suggestion under it, showing its category, the original text (`Before`), the proposed text (`After`: the fix, `(delete)` when it removes the text, or `(no direct fix)`) and the reason. When several suggestions overlap there, each gets its own block, ordered by column. The float never opens on its own and closes as soon as the cursor moves, insert mode starts or you leave the buffer. It uses your `'winborder'`, or a rounded border when that is empty. With no suggestion under the cursor, or only one whose text you changed, a message says so instead.
+
+### Applying and dismissing
+
+`:Grammar apply` replaces the text of the suggestion under the cursor with its fix as a single undo step, so `u` reverts it, and removes the mark. A fix that deletes text removes the fragment together with one adjacent space; when the fragment is a whole line, the line itself is removed. A suggestion with no direct fix cannot be applied, only dismissed. `:Grammar dismiss` removes the mark and leaves the text as it is. If you edited the flagged text since the check, applying is refused, the outdated mark is removed and the buffer is left untouched. When several suggestions overlap under the cursor, you choose one with `vim.ui.select`, which opens in Telescope if you use an extension such as [telescope-ui-select.nvim](https://github.com/nvim-telescope/telescope-ui-select.nvim). With no suggestion under the cursor, a message says so.
 
 ### Keymaps
 
@@ -224,6 +228,8 @@ vim.keymap.set({ "n", "x" }, "<leader>gc", "<Plug>(GrammarVimCheck)")
 vim.keymap.set("n", "]g", "<Plug>(GrammarVimNext)")
 vim.keymap.set("n", "[g", "<Plug>(GrammarVimPrev)")
 vim.keymap.set("n", "<leader>gp", "<Plug>(GrammarVimPreview)")
+vim.keymap.set("n", "<leader>ga", "<Plug>(GrammarVimApply)")
+vim.keymap.set("n", "<leader>gd", "<Plug>(GrammarVimDismiss)")
 vim.keymap.set("n", "<leader>gx", "<Plug>(GrammarVimCancel)")
 vim.keymap.set("n", "<leader>gC", "<Plug>(GrammarVimClear)")
 ```

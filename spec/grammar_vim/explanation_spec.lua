@@ -9,6 +9,7 @@ describe("grammar_vim.explanation", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 10 },
           original = "recieved",
+          fix = "replace",
           replacement = "received",
           message = "Spelling.",
         },
@@ -26,11 +27,29 @@ describe("grammar_vim.explanation", function()
           category = "clarity",
           range = { start_row = 0, start_col = 0, end_row = 0, end_col = 4 },
           original = "Thus",
+          fix = "none",
           message = "Unclear link.",
         },
       })
 
       assert.same({ { "Clarity: Unclear link.", "GrammarVimVirtualTextClarity" } }, chunks)
+    end)
+
+    it("marks a deletion as the fix", function()
+      local explanation = require("grammar_vim.explanation")
+
+      local chunks = explanation.chunks({
+        {
+          id = "1",
+          category = "clarity",
+          range = { start_row = 0, start_col = 6, end_row = 0, end_col = 12 },
+          original = "really",
+          fix = "delete",
+          message = "Redundant.",
+        },
+      })
+
+      assert.same({ { "Clarity: (delete) — Redundant.", "GrammarVimVirtualTextClarity" } }, chunks)
     end)
 
     it("replaces control characters in the fix and the explanation", function()
@@ -42,6 +61,7 @@ describe("grammar_vim.explanation", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "replace",
           replacement = "ha\tve",
           message = "Verb\tagreement\r.",
         },
@@ -59,6 +79,7 @@ describe("grammar_vim.explanation", function()
           category = "engagement",
           range = { start_row = 0, start_col = 8, end_row = 0, end_col = 16 },
           original = "very big",
+          fix = "none",
           message = "Vague.",
         },
         {
@@ -66,6 +87,7 @@ describe("grammar_vim.explanation", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "replace",
           replacement = "have",
           message = "Agreement.",
         },

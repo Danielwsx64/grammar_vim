@@ -9,7 +9,8 @@
 ---@field category grammar_vim.Category
 ---@field range grammar_vim.Range
 ---@field original string Exact text the range covered when checked
----@field replacement string|nil
+---@field fix grammar_vim.FixKind
+---@field replacement string|nil Set only when `fix` is `"replace"`
 ---@field message string
 
 local M = {}
@@ -33,15 +34,16 @@ end
 ---@return grammar_vim.Suggestion
 local function to_suggestion(finding, row, start_col)
   ---@type string|nil
-  local replacement = finding.replacement
-  if replacement == "" then
-    replacement = nil
+  local replacement
+  if finding.fix == "replace" then
+    replacement = finding.replacement
   end
   return {
     id = "",
     category = finding.category,
     range = { start_row = row, start_col = start_col, end_row = row, end_col = start_col + #finding.original },
     original = finding.original,
+    fix = finding.fix,
     replacement = replacement,
     message = finding.message,
   }

@@ -57,6 +57,7 @@ describe("grammar_vim.providers.gemini", function()
                       {
                         line = 1,
                         original = "has",
+                        fix = "replace",
                         replacement = "have",
                         category = "correctness",
                         message = "Agreement.",
@@ -71,7 +72,16 @@ describe("grammar_vim.providers.gemini", function()
       })
 
       assert.same({
-        { { line = 1, original = "has", replacement = "have", category = "correctness", message = "Agreement." } },
+        {
+          {
+            line = 1,
+            original = "has",
+            fix = "replace",
+            replacement = "have",
+            category = "correctness",
+            message = "Agreement.",
+          },
+        },
       }, { gemini.parse_response(200, body) })
     end)
 

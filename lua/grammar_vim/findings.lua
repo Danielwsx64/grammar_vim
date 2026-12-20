@@ -1,13 +1,33 @@
 local category = require("grammar_vim.category")
 
+local FIX_KINDS = { "replace", "delete", "none" }
+
+---@alias grammar_vim.FixKind "replace"|"delete"|"none"
+
 ---@class grammar_vim.Finding
 ---@field line integer 1-based, relative to the text that was sent
 ---@field original string Single-line fragment as the model quoted it
----@field replacement string Empty when there is no direct replacement
+---@field fix grammar_vim.FixKind
+---@field replacement string Empty unless `fix` is `"replace"`
 ---@field category grammar_vim.Category
 ---@field message string
 
 local M = {}
+
+M.FIX_KINDS = FIX_KINDS
+
+---@type table<grammar_vim.FixKind, fun(item: table): boolean>
+local FIX_CONSISTENCY = {
+  replace = function(item)
+    return item.replacement ~= "" and item.replacement ~= item.original
+  end,
+  delete = function()
+    return true
+  end,
+  none = function()
+    return true
+  end,
+}
 
 ---@param value any
 ---@return boolean
@@ -29,6 +49,8 @@ local function is_valid_item(item)
     and is_single_line_text(item.original)
     and item.original ~= ""
     and is_single_line_text(item.replacement)
+    and FIX_CONSISTENCY[item.fix] ~= nil
+    and FIX_CONSISTENCY[item.fix](item)
     and category.is_valid(item.category)
     and is_single_line_text(item.message)
     and vim.trim(item.message) ~= ""
@@ -37,10 +59,15 @@ end
 ---@param item table
 ---@return grammar_vim.Finding
 local function to_finding(item)
+  local replacement = ""
+  if item.fix == "replace" then
+    replacement = item.replacement
+  end
   return {
     line = item.line,
     original = item.original,
-    replacement = item.replacement,
+    fix = item.fix,
+    replacement = replacement,
     category = item.category,
     message = vim.trim(item.message),
   }

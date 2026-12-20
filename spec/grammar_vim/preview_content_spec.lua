@@ -9,6 +9,7 @@ describe("grammar_vim.preview_content", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "replace",
           replacement = "have",
           message = "Agreement.",
         },
@@ -29,12 +30,33 @@ describe("grammar_vim.preview_content", function()
           category = "clarity",
           range = { start_row = 0, start_col = 0, end_row = 0, end_col = 9 },
           original = "It is so.",
+          fix = "none",
           message = "Vague.",
         },
       })
 
       assert.same({
         lines = { "Clarity", "Before: It is so.", "After:  (no direct fix)", "Reason: Vague." },
+        highlights = { { row = 0, start_col = 0, end_col = 7, group = "GrammarVimVirtualTextClarity" } },
+      }, content)
+    end)
+
+    it("says when the fix deletes the text", function()
+      local preview_content = require("grammar_vim.preview_content")
+
+      local content = preview_content.build({
+        {
+          id = "1",
+          category = "clarity",
+          range = { start_row = 0, start_col = 6, end_row = 0, end_col = 12 },
+          original = "really",
+          fix = "delete",
+          message = "Redundant.",
+        },
+      })
+
+      assert.same({
+        lines = { "Clarity", "Before: really", "After:  (delete)", "Reason: Redundant." },
         highlights = { { row = 0, start_col = 0, end_col = 7, group = "GrammarVimVirtualTextClarity" } },
       }, content)
     end)
@@ -48,6 +70,7 @@ describe("grammar_vim.preview_content", function()
           category = "false_friend",
           range = { start_row = 0, start_col = 6, end_row = 0, end_col = 12 },
           original = "actual",
+          fix = "replace",
           replacement = "current",
           message = "False friend.",
         },
@@ -56,6 +79,7 @@ describe("grammar_vim.preview_content", function()
           category = "engagement",
           range = { start_row = 0, start_col = 0, end_row = 0, end_col = 12 },
           original = "The actual",
+          fix = "replace",
           replacement = "Today's",
           message = "Livelier.",
         },
@@ -89,6 +113,7 @@ describe("grammar_vim.preview_content", function()
           category = "delivery",
           range = { start_row = 0, start_col = 0, end_row = 0, end_col = 3 },
           original = "a\tb",
+          fix = "replace",
           replacement = "a\nb",
           message = "Line\none.\27",
         },

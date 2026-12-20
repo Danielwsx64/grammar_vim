@@ -12,6 +12,7 @@ describe("grammar_vim.render", function()
           category = "engagement",
           range = { start_row = 0, start_col = 8, end_row = 0, end_col = 16 },
           original = "very big",
+          fix = "none",
           message = "Vague.",
         },
         {
@@ -19,6 +20,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "replace",
           replacement = "have",
           message = "Agreement.",
         },
@@ -27,6 +29,7 @@ describe("grammar_vim.render", function()
           category = "false_friend",
           range = { start_row = 2, start_col = 3, end_row = 2, end_col = 6 },
           original = "are",
+          fix = "replace",
           replacement = "is",
           message = "Agreement.",
         },
@@ -70,6 +73,7 @@ describe("grammar_vim.render", function()
         category = "correctness",
         range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
         original = "has",
+        fix = "none",
         message = "Agreement.",
       }
 
@@ -94,6 +98,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
         {
@@ -101,6 +106,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 5, start_col = 0, end_row = 5, end_col = 3 },
           original = "Gone",
+          fix = "none",
           message = "Deleted line.",
         },
       })
@@ -120,6 +126,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 4, end_row = 0, end_col = 7 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
         {
@@ -127,6 +134,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 1, start_col = 4, end_row = 1, end_col = 7 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
         {
@@ -134,6 +142,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 2, start_col = 6, end_row = 2, end_col = 9 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       })
@@ -159,6 +168,7 @@ describe("grammar_vim.render", function()
           category = "engagement",
           range = { start_row = 0, start_col = 8, end_row = 0, end_col = 16 },
           original = "very big",
+          fix = "none",
           message = "Vague.",
         },
         {
@@ -166,6 +176,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "replace",
           replacement = "have",
           message = "Agreement.",
         },
@@ -174,6 +185,7 @@ describe("grammar_vim.render", function()
           category = "false_friend",
           range = { start_row = 2, start_col = 6, end_row = 2, end_col = 12 },
           original = "actual",
+          fix = "replace",
           replacement = "current",
           message = "Means real, not current.",
         },
@@ -218,6 +230,7 @@ describe("grammar_vim.render", function()
         category = "correctness",
         range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
         original = "has",
+        fix = "none",
         message = "Agreement.",
       }
       local virtual_texts = {}
@@ -248,6 +261,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       })
@@ -271,6 +285,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       })
@@ -292,6 +307,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = row, start_col = 4, end_row = row, end_col = 7 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         }
       end
@@ -327,6 +343,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       })
@@ -350,6 +367,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 4, end_row = 0, end_col = 7 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
         {
@@ -357,6 +375,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 1, start_col = 4, end_row = 1, end_col = 7 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       })
@@ -385,6 +404,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 4, end_row = 0, end_col = 7 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       })
@@ -395,6 +415,7 @@ describe("grammar_vim.render", function()
           category = "clarity",
           range = { start_row = 1, start_col = 4, end_row = 1, end_col = 7 },
           original = "has",
+          fix = "none",
           message = "Kept.",
         },
         {
@@ -402,6 +423,7 @@ describe("grammar_vim.render", function()
           category = "clarity",
           range = { start_row = 1, start_col = 0, end_row = 1, end_col = 3 },
           original = "six",
+          fix = "none",
           message = "Changed.",
         },
       })
@@ -436,6 +458,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "replace",
           replacement = "have",
           message = "Agreement.",
         },
@@ -451,6 +474,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 7, end_row = 0, end_col = 10 },
           original = "has",
+          fix = "replace",
           replacement = "have",
           message = "Agreement.",
         },
@@ -467,6 +491,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       })
@@ -486,6 +511,7 @@ describe("grammar_vim.render", function()
         category = "clarity",
         range = { start_row = 0, start_col = 6, end_row = 0, end_col = 19 },
         original = "very very big",
+        fix = "none",
         message = "Wordy.",
       }
       local narrow = {
@@ -493,6 +519,7 @@ describe("grammar_vim.render", function()
         category = "engagement",
         range = { start_row = 0, start_col = 11, end_row = 0, end_col = 15 },
         original = "very",
+        fix = "none",
         message = "Repeated.",
       }
       render.show(bufnr, { narrow, wide })
@@ -515,6 +542,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 4, end_row = 0, end_col = 7 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
         {
@@ -522,6 +550,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 1, start_col = 4, end_row = 1, end_col = 7 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       })
@@ -545,6 +574,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "replace",
           replacement = "have",
           message = "Agreement.",
         },
@@ -553,6 +583,7 @@ describe("grammar_vim.render", function()
           category = "engagement",
           range = { start_row = 0, start_col = 8, end_row = 0, end_col = 11 },
           original = "big",
+          fix = "replace",
           replacement = "huge",
           message = "Vague.",
         },
@@ -573,6 +604,7 @@ describe("grammar_vim.render", function()
             category = "correctness",
             range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
             original = "has",
+            fix = "replace",
             replacement = "have",
             message = "Agreement.",
           },
@@ -594,6 +626,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 1, start_col = 4, end_row = 1, end_col = 6 },
           original = "go",
+          fix = "replace",
           replacement = "goes",
           message = "Agreement.",
         },
@@ -602,6 +635,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "replace",
           replacement = "have",
           message = "Agreement.",
         },
@@ -617,6 +651,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 1, start_col = 2, end_row = 1, end_col = 5 },
           original = "has",
+          fix = "replace",
           replacement = "have",
           message = "Agreement.",
         },
@@ -625,6 +660,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 2, start_col = 4, end_row = 2, end_col = 6 },
           original = "go",
+          fix = "replace",
           replacement = "goes",
           message = "Agreement.",
         },
@@ -641,6 +677,7 @@ describe("grammar_vim.render", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
         {
@@ -648,6 +685,7 @@ describe("grammar_vim.render", function()
           category = "clarity",
           range = { start_row = 0, start_col = 8, end_row = 0, end_col = 12 },
           original = "very",
+          fix = "none",
           message = "Weak intensifier.",
         },
         {
@@ -655,6 +693,7 @@ describe("grammar_vim.render", function()
           category = "engagement",
           range = { start_row = 0, start_col = 13, end_row = 0, end_col = 16 },
           original = "big",
+          fix = "none",
           message = "Plain word.",
         },
       })
@@ -690,6 +729,7 @@ describe("grammar_vim.render", function()
         category = "correctness",
         range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
         original = "has",
+        fix = "none",
         message = "Agreement.",
       }
 
@@ -710,6 +750,7 @@ describe("grammar_vim.render", function()
         category = "correctness",
         range = { start_row = 0, start_col = 5, end_row = 0, end_col = 2 },
         original = "has",
+        fix = "none",
         message = "Agreement.",
       }
 
@@ -717,6 +758,190 @@ describe("grammar_vim.render", function()
       vim.api.nvim_buf_delete(bufnr, { force = true })
 
       assert.are.equal(true, stale)
+    end)
+  end)
+
+  describe("marks_at()", function()
+    it("returns the extmark id and current range of each span under the position", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+      local suggestion = {
+        id = "1",
+        category = "correctness",
+        range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+        original = "has",
+        fix = "replace",
+        replacement = "have",
+        message = "Agreement.",
+      }
+      render.show(bufnr, { suggestion })
+      vim.api.nvim_buf_set_text(bufnr, 0, 0, 0, 0, { "So " })
+      local span_id = vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, { 0, 5 }, { 0, 5 }, {})[1][1]
+
+      local marks = { render.marks_at(bufnr, 0, 6), render.marks_at(bufnr, 0, 0) }
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      local moved = vim.deepcopy(suggestion)
+      moved.range = { start_row = 0, start_col = 5, end_row = 0, end_col = 8 }
+      assert.same({ { { extmark_id = span_id, suggestion = moved } }, {} }, marks)
+    end)
+  end)
+
+  describe("mark_by_id()", function()
+    it("returns the span's mark and nil for line marks or unknown ids", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+      local suggestion = {
+        id = "1",
+        category = "correctness",
+        range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+        original = "has",
+        fix = "replace",
+        replacement = "have",
+        message = "Agreement.",
+      }
+      render.show(bufnr, { suggestion })
+      local span_id = render.marks_at(bufnr, 0, 2)[1].extmark_id
+      local sign_id = vim.tbl_filter(function(mark)
+        return mark[4].sign_text ~= nil
+      end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))[1][1]
+
+      local found = {
+        span = render.mark_by_id(bufnr, span_id),
+        sign = render.mark_by_id(bufnr, sign_id),
+        unknown = render.mark_by_id(bufnr, 9999),
+      }
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ span = { extmark_id = span_id, suggestion = suggestion } }, found)
+    end)
+  end)
+
+  describe("remove()", function()
+    it("forgets the span and recolours the line's sign from the spans that remain", function()
+      local render = require("grammar_vim.render")
+      local state = require("grammar_vim.state")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a very big cat.", "It are nice." })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          fix = "replace",
+          replacement = "have",
+          message = "Agreement.",
+        },
+        {
+          id = "2",
+          category = "engagement",
+          range = { start_row = 0, start_col = 8, end_row = 0, end_col = 16 },
+          original = "very big",
+          fix = "none",
+          message = "Vague.",
+        },
+        {
+          id = "3",
+          category = "correctness",
+          range = { start_row = 1, start_col = 3, end_row = 1, end_col = 6 },
+          original = "are",
+          fix = "replace",
+          replacement = "is",
+          message = "Agreement.",
+        },
+      })
+      local removed_id = render.marks_at(bufnr, 0, 2)[1].extmark_id
+
+      render.remove(bufnr, removed_id)
+      local marks = vim.tbl_map(function(mark)
+        return {
+          row = mark[2],
+          col = mark[3],
+          hl_group = mark[4].hl_group,
+          sign_text = mark[4].sign_text,
+          sign_hl_group = mark[4].sign_hl_group,
+        }
+      end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      table.sort(marks, function(mark_one, mark_two)
+        return string.format("%05d %05d %s", mark_one.row, mark_one.col, mark_one.hl_group or "")
+          < string.format("%05d %05d %s", mark_two.row, mark_two.col, mark_two.hl_group or "")
+      end)
+      local forgotten = state.suggestion_for(bufnr, removed_id) == nil
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        {
+          { row = 0, col = 0, sign_text = "● ", sign_hl_group = "GrammarVimSignEngagement" },
+          { row = 0, col = 8, hl_group = "GrammarVimEngagement" },
+          { row = 1, col = 0, sign_text = "● ", sign_hl_group = "GrammarVimSignCorrectness" },
+          { row = 1, col = 3, hl_group = "GrammarVimCorrectness" },
+        },
+        true,
+      }, { marks, forgotten })
+    end)
+
+    it("drops the line's sign with its last span", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          fix = "replace",
+          replacement = "have",
+          message = "Agreement.",
+        },
+      })
+
+      render.remove(bufnr, render.marks_at(bufnr, 0, 2)[1].extmark_id)
+      local marks = vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, {})
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({}, marks)
+    end)
+
+    it("keeps the explanations of the spans that remain when virtual text is always", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a very big cat." })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          fix = "replace",
+          replacement = "have",
+          message = "Agreement.",
+        },
+        {
+          id = "2",
+          category = "engagement",
+          range = { start_row = 0, start_col = 8, end_row = 0, end_col = 16 },
+          original = "very big",
+          fix = "none",
+          message = "Vague.",
+        },
+      }, { virtual_text = "always" })
+
+      render.remove(bufnr, render.marks_at(bufnr, 0, 2)[1].extmark_id)
+      local virtual_texts = vim.tbl_map(
+        function(mark)
+          return mark[4].virt_text
+        end,
+        vim.tbl_filter(function(mark)
+          return mark[4].sign_text ~= nil
+        end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      )
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ { { "Engagement: Vague.", "GrammarVimVirtualTextEngagement" } } }, virtual_texts)
     end)
   end)
 end)

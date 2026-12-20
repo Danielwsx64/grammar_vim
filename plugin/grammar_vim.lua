@@ -33,3 +33,9 @@ vim.keymap.set("n", "<Plug>(GrammarVimPrev)", "<Cmd>Grammar prev<CR>", { desc = 
 vim.keymap.set("n", "<Plug>(GrammarVimPreview)", "<Cmd>Grammar preview<CR>", {
   desc = "Grammar: preview the suggestion under the cursor",
 })
+vim.keymap.set("n", "<Plug>(GrammarVimApply)", "<Cmd>Grammar apply<CR>", {
+  desc = "Grammar: apply the suggestion under the cursor",
+})
+vim.keymap.set("n", "<Plug>(GrammarVimDismiss)", "<Cmd>Grammar dismiss<CR>", {
+  desc = "Grammar: dismiss the suggestion under the cursor",
+})

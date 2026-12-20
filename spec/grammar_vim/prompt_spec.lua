@@ -42,6 +42,23 @@ describe("grammar_vim.prompt", function()
       })
     end)
 
+    it("explains the three fix kinds", function()
+      local prompt = require("grammar_vim.prompt")
+
+      local built = prompt.build({
+        lines = { "text" },
+        language = "en-US",
+        style_instruction = "Plain.",
+        categories = { "correctness" },
+      })
+
+      assert.same({ true, true, true }, {
+        built.system:find('"replace" when the replacement corrects the fragment', 1, true) ~= nil,
+        built.system:find('"delete" when the fragment should be removed entirely', 1, true) ~= nil,
+        built.system:find('"none" when there is only advice and no direct fix', 1, true) ~= nil,
+      })
+    end)
+
     it("carries the schema for the enabled categories", function()
       local prompt = require("grammar_vim.prompt")
 
@@ -70,6 +87,7 @@ describe("grammar_vim.prompt", function()
               properties = {
                 line = { type = "integer" },
                 original = { type = "string" },
+                fix = { type = "string", enum = { "replace", "delete", "none" } },
                 replacement = { type = "string" },
                 category = {
                   type = "string",
@@ -77,7 +95,7 @@ describe("grammar_vim.prompt", function()
                 },
                 message = { type = "string" },
               },
-              required = { "line", "original", "replacement", "category", "message" },
+              required = { "line", "original", "fix", "replacement", "category", "message" },
               additionalProperties = false,
             },
           },

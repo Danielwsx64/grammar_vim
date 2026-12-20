@@ -20,6 +20,15 @@ local function report_check(provider_name, err, count)
   end
 end
 
+---@param err string|nil
+---@param level grammar_vim.ReportLevel|nil
+local function report_action(err, level)
+  if not err then
+    return
+  end
+  notify[level or "warn"](err)
+end
+
 ---Optional: the plugin works with defaults and `vim.g.grammar_vim`. Invalid options are reported once and the
 ---previous valid configuration stays active.
 ---@param opts grammar_vim.Config|nil
@@ -90,6 +99,25 @@ function M.preview()
   if err then
     notify.info(err)
   end
+end
+
+---@param name grammar_vim.CursorActionName
+local function act_under_cursor(name)
+  local cursor_action = require("grammar_vim.cursor_action")
+  local cursor = vim.api.nvim_win_get_cursor(0)
+  cursor_action[name](vim.api.nvim_get_current_buf(), cursor[1] - 1, cursor[2], report_action)
+end
+
+---Replaces the text of the suggestion under the cursor with its fix, as one undo step; asks which one when several
+---overlap. Refuses when the text changed since the check.
+function M.apply()
+  act_under_cursor("apply")
+end
+
+---Removes the mark of the suggestion under the cursor and leaves the text as it is; asks which one when several
+---overlap.
+function M.dismiss()
+  act_under_cursor("dismiss")
 end
 
 ---Progress of the check running on the buffer, for a statusline: empty when idle. Redraw on `User GrammarVimStatus`.
