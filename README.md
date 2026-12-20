@@ -7,7 +7,7 @@
 ![license: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 > [!WARNING]
-> **Work in progress.** Configuration, API key resolution and the health check are implemented. Everything else below describes the planned API, which may still change.
+> **Work in progress.** Configuration, API key resolution, the health check and `:Grammar check` on the whole buffer (Anthropic and Gemini adapters) are implemented. Everything else below describes the planned API, which may still change.
 
 Press a key and grammar_vim sends the current buffer (or a selection) to an LLM (Claude, Gemini, OpenAI, or a local model). It underlines spelling, grammar, style and clarity issues in place. You can jump between them, read the explanation, and apply or dismiss each fix without leaving the editor.
 
@@ -38,7 +38,7 @@ Press a key and grammar_vim sends the current buffer (or a selection) to an LLM 
   "Danielwsx64/grammar_vim",
   cmd = "Grammar",
   keys = {
-    { "<leader>gc", "<Plug>(GrammarVimCheck)", mode = { "n", "x" }, desc = "Grammar: check" },
+    { "<leader>gc", "<Plug>(GrammarVimCheck)", desc = "Grammar: check" },
     { "]g", "<Plug>(GrammarVimNext)", desc = "Grammar: next suggestion" },
     { "[g", "<Plug>(GrammarVimPrev)", desc = "Grammar: previous suggestion" },
     { "<leader>ga", "<Plug>(GrammarVimApply)", desc = "Grammar: apply suggestion" },
@@ -61,7 +61,7 @@ Press a key and grammar_vim sends the current buffer (or a selection) to an LLM 
 
 You don't have to call `setup()`. The plugin works with its defaults. You can configure it with `setup(opts)` (or lazy's `opts`), or by setting `vim.g.grammar_vim` before the plugin loads. Options are merged in that order: defaults, then `vim.g.grammar_vim`, then `setup(opts)`. Lists (`categories`, `filetypes`, `api_key_cmd`) replace the default instead of being merged.
 
-An unknown option or a wrong type gives one error message, and the previous valid configuration (the defaults at first) stays in use. `:checkhealth grammar_vim` shows the same error.
+An unknown option or a wrong type gives one error message, and the previous valid configuration (the defaults at first) stays in use. `:Grammar check` refuses to run until the configuration is fixed, so your text never goes to a provider you didn't choose. `:checkhealth grammar_vim` shows the same error.
 
 ```lua
 require("grammar_vim").setup({
@@ -74,7 +74,7 @@ require("grammar_vim").setup({
       api_key_env = "ANTHROPIC_API_KEY",
     },
     gemini = {
-      model = "gemini-2.5-flash",
+      model = "gemini-3.5-flash-lite",
       base_url = "https://generativelanguage.googleapis.com",
       api_key_env = "GEMINI_API_KEY",
     },
@@ -121,7 +121,7 @@ require("grammar_vim").setup({
 | `wrap` | Whether next/previous wraps around at the ends of the buffer | `true` |
 | `timeout` | How long to wait for the provider, in milliseconds | `30000` |
 
-`styles`, `categories`, `filetypes` and `wrap` are validated now and take effect once the features that use them ship.
+`categories`, `filetypes` and `wrap` are validated now and take effect once the features that use them ship.
 
 ### Providers
 
@@ -130,8 +130,9 @@ Each entry in `providers` accepts:
 | Field | Purpose |
 | --- | --- |
 | `adapter` | Request format: `"anthropic"`, `"gemini"`, `"openai"` or `"ollama"`. Built-in entries default to their own name; your own entries must set it |
-| `model` | Model name |
+| `model` | Model name (letters, digits, `.`, `-`, `_`, `:` and `/`) |
 | `base_url` | API endpoint. Must use `https://`; `http://` is allowed only for `localhost`, `127.0.0.1` and `[::1]` |
+| `api_version` | API version sent to the provider (letters, digits, `.`, `-`, `_`). Defaults to the adapter's version: `2023-06-01` for `anthropic`, `v1beta` for `gemini` |
 | `api_key_env` | Environment variable holding the key, or `false` to turn off a built-in one |
 | `api_key_cmd` | Command (a list of strings) whose output is the key |
 
@@ -164,7 +165,7 @@ providers = {
 
 | Command             | Description                                          |
 | ------------------- | ---------------------------------------------------- |
-| `:Grammar check`    | Check the buffer, or the selected range              |
+| `:Grammar check`    | Check the whole buffer                               |
 | `:Grammar next`     | Jump to the next suggestion                          |
 | `:Grammar prev`     | Jump to the previous suggestion                      |
 | `:Grammar apply`    | Apply the suggestion under the cursor                |
@@ -173,13 +174,21 @@ providers = {
 | `:Grammar clear`    | Remove all suggestions from the buffer               |
 | `:Grammar cancel`   | Cancel the running check                             |
 
+Only `check` is available so far; the other subcommands are planned. Checking a selected range is planned too.
+
+### Checking
+
+`:Grammar check` sends the buffer to the active provider in the background, so you can keep editing. When the reply arrives, each flagged span is underlined with its category's highlight and each affected line gets a `●` sign, coloured by the most important category on that line (correctness, clarity, engagement, delivery, then false friend). Running the check again stops a check still running on that buffer and replaces the previous marks. When nothing is flagged, you get a message saying the text looks clean.
+
+Only the `anthropic` and `gemini` adapters are available for now. Selecting a provider that uses another adapter gives an error.
+
 ### Keymaps
 
 No keymaps are set by default. Map the `<Plug>` mappings to whatever keys you like:
 
 | `<Plug>` mapping           | Modes  | Suggested key |
 | -------------------------- | ------ | ------------- |
-| `<Plug>(GrammarVimCheck)`  | n, x   | `<leader>gc`  |
+| `<Plug>(GrammarVimCheck)`  | n      | `<leader>gc`  |
 | `<Plug>(GrammarVimNext)`   | n      | `]g`          |
 | `<Plug>(GrammarVimPrev)`   | n      | `[g`          |
 | `<Plug>(GrammarVimApply)`  | n      | `<leader>ga`  |
@@ -187,7 +196,7 @@ No keymaps are set by default. Map the `<Plug>` mappings to whatever keys you li
 | `<Plug>(GrammarVimList)`   | n      | `<leader>gl`  |
 
 ```lua
-vim.keymap.set({ "n", "x" }, "<leader>gc", "<Plug>(GrammarVimCheck)")
+vim.keymap.set("n", "<leader>gc", "<Plug>(GrammarVimCheck)")
 vim.keymap.set("n", "]g", "<Plug>(GrammarVimNext)")
 vim.keymap.set("n", "[g", "<Plug>(GrammarVimPrev)")
 ```
@@ -206,11 +215,15 @@ require("telescope").load_extension("grammar_vim")
 
 ### Highlight groups
 
-| Group                    | Default link               |
-| ------------------------ | -------------------------- |
-| `GrammarVimError`        | `DiagnosticUnderlineError` |
-| `GrammarVimWarning`      | `DiagnosticUnderlineWarn`  |
-| `GrammarVimSuggestion`   | `DiagnosticUnderlineHint`  |
+Every group is defined with `default = true`, so your colorscheme or your own `:highlight` definitions win.
+
+| Category | Span group | Default link | Sign group | Default link |
+| --- | --- | --- | --- | --- |
+| Correctness | `GrammarVimCorrectness` | `DiagnosticUnderlineError` | `GrammarVimSignCorrectness` | `DiagnosticSignError` |
+| Clarity | `GrammarVimClarity` | `DiagnosticUnderlineWarn` | `GrammarVimSignClarity` | `DiagnosticSignWarn` |
+| Engagement | `GrammarVimEngagement` | `DiagnosticUnderlineInfo` | `GrammarVimSignEngagement` | `DiagnosticSignInfo` |
+| Delivery | `GrammarVimDelivery` | `DiagnosticUnderlineHint` | `GrammarVimSignDelivery` | `DiagnosticSignHint` |
+| False friend / literal translation | `GrammarVimFalseFriend` | `SpellRare` | `GrammarVimSignFalseFriend` | `Special` |
 
 ### Health check
 

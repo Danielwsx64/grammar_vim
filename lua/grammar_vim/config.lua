@@ -1,6 +1,6 @@
-local ADAPTERS = { anthropic = true, gemini = true, openai = true, ollama = true }
+local category = require("grammar_vim.category")
 
-local CATEGORIES = { "correctness", "clarity", "engagement", "delivery", "false_friend" }
+local ADAPTERS = { anthropic = true, gemini = true, openai = true, ollama = true }
 
 local OPTION_TYPES = {
   provider = "string",
@@ -18,6 +18,7 @@ local PROVIDER_FIELD_TYPES = {
   adapter = "string",
   model = "string",
   base_url = "string",
+  api_version = "string",
   api_key_env = { "string", "boolean" },
   api_key_cmd = "table",
 }
@@ -27,12 +28,12 @@ local REQUIRED_PROVIDER_FIELDS = { "adapter", "model", "base_url" }
 local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 
 ---@alias grammar_vim.Adapter "anthropic"|"gemini"|"openai"|"ollama"
----@alias grammar_vim.Category "correctness"|"clarity"|"engagement"|"delivery"|"false_friend"
 
 ---@class grammar_vim.ProviderConfig
 ---@field adapter? grammar_vim.Adapter Request format; defaults to the entry name for built-in providers
 ---@field model? string
 ---@field base_url? string
+---@field api_version? string API version sent to the provider; each adapter has a default
 ---@field api_key_env? string|false Environment variable holding the key; `false` disables it
 ---@field api_key_cmd? string[] Command whose stdout is the key; wins over `api_key_env`
 
@@ -40,6 +41,7 @@ local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 ---@field adapter grammar_vim.Adapter
 ---@field model string
 ---@field base_url string
+---@field api_version? string
 ---@field api_key_env? string|false
 ---@field api_key_cmd? string[]
 
@@ -85,7 +87,7 @@ local function default_config()
       },
       gemini = {
         adapter = "gemini",
-        model = "gemini-2.5-flash",
+        model = "gemini-3.5-flash-lite",
         base_url = "https://generativelanguage.googleapis.com",
         api_key_env = "GEMINI_API_KEY",
       },
@@ -108,7 +110,7 @@ local function default_config()
     },
     style = "natural",
     language = "en-US",
-    categories = vim.deepcopy(CATEGORIES),
+    categories = category.names(),
     filetypes = {},
     wrap = true,
     timeout = 30000,
@@ -163,9 +165,9 @@ local function check_categories(value)
   if not ok then
     return nil, err
   end
-  for _, category in ipairs(value) do
-    if not vim.list_contains(CATEGORIES, category) then
-      return nil, "categories: unknown category " .. category .. " (valid: " .. table.concat(CATEGORIES, ", ") .. ")"
+  for _, name in ipairs(value) do
+    if not category.is_valid(name) then
+      return nil, "categories: unknown category " .. name .. " (valid: " .. table.concat(category.names(), ", ") .. ")"
     end
   end
   return true
@@ -229,6 +231,20 @@ local PROVIDER_FIELD_CHECKS = {
     return nil, prefix .. ".adapter must be one of: anthropic, gemini, openai, ollama"
   end,
   base_url = check_base_url,
+  -- Some adapters put the model in the URL path, where "?", "#" or ".." would change the endpoint.
+  model = function(prefix, value)
+    if value:match("^[%w%.%-_:/]+$") and not value:find("..", 1, true) then
+      return true
+    end
+    return nil, prefix .. ".model must contain only letters, digits, dots, dashes, underscores, colons and slashes"
+  end,
+  -- The version lands in a request header or URL path, so only plain version tokens are allowed.
+  api_version = function(prefix, value)
+    if value:match("^[%w%.%-_]+$") then
+      return true
+    end
+    return nil, prefix .. ".api_version must contain only letters, digits, dots, dashes and underscores"
+  end,
   api_key_env = function(prefix, value)
     if value == true then
       return nil, prefix .. ".api_key_env must be a variable name or false"

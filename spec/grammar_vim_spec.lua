@@ -1,5 +1,6 @@
 describe("grammar_vim", function()
   local original_notify = vim.notify
+  local original_system = vim.system
 
   before_each(function()
     package.loaded["grammar_vim"] = nil
@@ -9,7 +10,9 @@ describe("grammar_vim", function()
 
   after_each(function()
     vim.notify = original_notify
+    vim.system = original_system
     vim.g.grammar_vim = nil
+    vim.env.ANTHROPIC_API_KEY = nil
   end)
 
   describe("setup()", function()
@@ -55,6 +58,87 @@ describe("grammar_vim", function()
         { { "[grammar_vim] setup(): expected table, got string", vim.log.levels.ERROR, { title = "grammar_vim" } } },
         calls
       )
+    end)
+  end)
+
+  describe("check()", function()
+    it("tells the user the text looks clean", function()
+      vim.env.ANTHROPIC_API_KEY = "sk-test-key"
+      local reply = vim.json.encode({
+        stop_reason = "tool_use",
+        content = { { type = "tool_use", name = "report_suggestions", input = { suggestions = {} } } },
+      })
+      vim.system = function(_command, _opts, on_exit)
+        on_exit({ code = 0, signal = 0, stdout = reply .. "\n__grammar_vim_status__:200", stderr = "" })
+        return {}
+      end
+      local calls = {}
+      vim.notify = function(...)
+        table.insert(calls, { ... })
+      end
+      local grammar_vim = require("grammar_vim")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "All good." })
+
+      grammar_vim.check({ bufnr = bufnr })
+      vim.wait(1000, function()
+        return #calls > 0
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        {
+          "[grammar_vim] anthropic found nothing to fix; the text looks clean",
+          vim.log.levels.INFO,
+          { title = "grammar_vim" },
+        },
+      }, calls)
+    end)
+
+    it("refuses to check with a rejected configuration", function()
+      vim.g.grammar_vim = { provider = "missing" }
+      local spawned = false
+      vim.system = function()
+        spawned = true
+        return {}
+      end
+      local calls = {}
+      vim.notify = function(...)
+        table.insert(calls, { ... })
+      end
+      local grammar_vim = require("grammar_vim")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Text." })
+
+      grammar_vim.check({ bufnr = bufnr })
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        {
+          {
+            "[grammar_vim] invalid configuration: provider missing is not defined in providers; fix it before checking",
+            vim.log.levels.ERROR,
+            { title = "grammar_vim" },
+          },
+        },
+        false,
+      }, { calls, spawned })
+    end)
+
+    it("reports a refused check once", function()
+      local calls = {}
+      vim.notify = function(...)
+        table.insert(calls, { ... })
+      end
+      local grammar_vim = require("grammar_vim")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+
+      grammar_vim.check({ bufnr = bufnr })
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        { "[grammar_vim] the buffer has no text to check", vim.log.levels.ERROR, { title = "grammar_vim" } },
+      }, calls)
     end)
   end)
 end)

@@ -12,7 +12,7 @@ local function expected_defaults()
       },
       gemini = {
         adapter = "gemini",
-        model = "gemini-2.5-flash",
+        model = "gemini-3.5-flash-lite",
         base_url = "https://generativelanguage.googleapis.com",
         api_key_env = "GEMINI_API_KEY",
       },
@@ -150,6 +150,16 @@ describe("grammar_vim.config", function()
       assert.same(expected, resolved)
     end)
 
+    it("accepts an api_version override", function()
+      local config = require("grammar_vim.config")
+      local expected = expected_defaults()
+      expected.providers.anthropic.api_version = "2023-06-01"
+
+      local resolved = config.resolve(nil, { providers = { anthropic = { api_version = "2023-06-01" } } })
+
+      assert.same(expected, resolved)
+    end)
+
     local failures = {
       {
         label = "rejects an unknown option",
@@ -210,6 +220,21 @@ describe("grammar_vim.config", function()
         label = "rejects an empty api_key_cmd",
         setup_opts = { providers = { anthropic = { api_key_cmd = {} } } },
         message = "providers.anthropic.api_key_cmd must be a non-empty list of strings",
+      },
+      {
+        label = "rejects a model that would change the endpoint",
+        setup_opts = { providers = { gemini = { model = "../files?x=1" } } },
+        message = "providers.gemini.model must contain only letters, digits, dots, dashes, underscores, colons and slashes",
+      },
+      {
+        label = "rejects a model that climbs out of the path",
+        setup_opts = { providers = { gemini = { model = "../tunedModels/x" } } },
+        message = "providers.gemini.model must contain only letters, digits, dots, dashes, underscores, colons and slashes",
+      },
+      {
+        label = "rejects an api_version that could inject a header",
+        setup_opts = { providers = { anthropic = { api_version = "2023\nx-evil: 1" } } },
+        message = "providers.anthropic.api_version must contain only letters, digits, dots, dashes and underscores",
       },
       {
         label = "rejects api_key_env = true",

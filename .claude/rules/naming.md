@@ -7,5 +7,5 @@
 - Enumerated bindings use word-numbers: `suggestion_one`, `suggestion_two` — never `s1`, `sugg_a`.
 - **Flag vague names** — `data`, `result`, `stuff`, `handle`, `process`, `do_thing`, `info`. Name by what it is.
 - **No `utils`, `helpers`, `common`, `misc` modules.** Name by purpose: `grammar_vim.text_range`, `grammar_vim.notify`.
-- Highlight groups: `GrammarVim<Kind>` (`GrammarVimError`, `GrammarVimSuggestion`). Augroups: `GrammarVim`. Namespaces: `grammar_vim`. `<Plug>` maps: `<Plug>(GrammarVim<Action>)`.
+- Highlight groups: `GrammarVim<Category>` (`GrammarVimCorrectness`, `GrammarVimSignClarity`). Augroups: `GrammarVim`. Namespaces: `grammar_vim`. `<Plug>` maps: `<Plug>(GrammarVim<Action>)`.
 - Unused parameters are prefixed with `_` (`function(_err, output)`).

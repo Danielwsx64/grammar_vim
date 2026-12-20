@@ -1,0 +1,67 @@
+describe("grammar_vim.category", function()
+  describe("names()", function()
+    it("lists every category from the highest priority", function()
+      local category = require("grammar_vim.category")
+
+      assert.same({ "correctness", "clarity", "engagement", "delivery", "false_friend" }, category.names())
+    end)
+
+    it("returns a copy the caller can change", function()
+      local category = require("grammar_vim.category")
+
+      table.remove(category.names())
+
+      assert.are.equal(5, #category.names())
+    end)
+  end)
+
+  describe("is_valid()", function()
+    it("accepts known categories and rejects anything else", function()
+      local category = require("grammar_vim.category")
+
+      assert.same({ true, true, false, false, false }, {
+        category.is_valid("correctness"),
+        category.is_valid("false_friend"),
+        category.is_valid("spelling"),
+        category.is_valid(nil),
+        category.is_valid(1),
+      })
+    end)
+  end)
+
+  describe("priority()", function()
+    it("ranks categories in list order", function()
+      local category = require("grammar_vim.category")
+
+      assert.same({ 1, 2, 3, 4, 5 }, vim.tbl_map(category.priority, category.names()))
+    end)
+  end)
+
+  describe("highlight_group()", function()
+    it("names one span group per category", function()
+      local category = require("grammar_vim.category")
+
+      assert.same({
+        "GrammarVimCorrectness",
+        "GrammarVimClarity",
+        "GrammarVimEngagement",
+        "GrammarVimDelivery",
+        "GrammarVimFalseFriend",
+      }, vim.tbl_map(category.highlight_group, category.names()))
+    end)
+  end)
+
+  describe("sign_highlight_group()", function()
+    it("names one sign group per category", function()
+      local category = require("grammar_vim.category")
+
+      assert.same({
+        "GrammarVimSignCorrectness",
+        "GrammarVimSignClarity",
+        "GrammarVimSignEngagement",
+        "GrammarVimSignDelivery",
+        "GrammarVimSignFalseFriend",
+      }, vim.tbl_map(category.sign_highlight_group, category.names()))
+    end)
+  end)
+end)

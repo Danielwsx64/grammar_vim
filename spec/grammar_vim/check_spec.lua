@@ -1,0 +1,277 @@
+local ANTHROPIC_REPLY = vim.json.encode({
+  stop_reason = "tool_use",
+  content = {
+    {
+      type = "tool_use",
+      name = "report_suggestions",
+      input = {
+        suggestions = {
+          { line = 1, original = "has", replacement = "have", category = "correctness", message = "Agreement." },
+          { line = 2, original = "very big", replacement = "huge", category = "engagement", message = "Vague." },
+        },
+      },
+    },
+  },
+}) .. "\n__grammar_vim_status__:200"
+
+local EMPTY_REPLY = vim.json.encode({
+  stop_reason = "tool_use",
+  content = { { type = "tool_use", name = "report_suggestions", input = { suggestions = {} } } },
+}) .. "\n__grammar_vim_status__:200"
+
+describe("grammar_vim.check", function()
+  local original_system = vim.system
+
+  before_each(function()
+    for name in pairs(package.loaded) do
+      if name:find("^grammar_vim") then
+        package.loaded[name] = nil
+      end
+    end
+    vim.g.grammar_vim = nil
+    vim.env.ANTHROPIC_API_KEY = "sk-test-key"
+  end)
+
+  after_each(function()
+    vim.system = original_system
+    vim.env.ANTHROPIC_API_KEY = nil
+  end)
+
+  describe("start()", function()
+    it("sends the buffer and marks every suggestion", function()
+      local requests = {}
+      vim.system = function(command, opts, on_exit)
+        table.insert(requests, { url = command[#command], body = vim.json.decode(opts.stdin) })
+        on_exit({ code = 0, signal = 0, stdout = ANTHROPIC_REPLY, stderr = "" })
+        return {}
+      end
+      local check = require("grammar_vim.check")
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat.", "It is very big." })
+      local outcome
+
+      local started = {
+        check.start(bufnr, require("grammar_vim.config").get(), function(...)
+          outcome = { ... }
+        end),
+      }
+      vim.wait(1000, function()
+        return outcome ~= nil
+      end)
+      -- Full extmark details are covered in render_spec; here only the placement matters.
+      local marks = vim.tbl_map(function(mark)
+        return { mark[2], mark[3], mark[4].hl_group or mark[4].sign_hl_group }
+      end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      table.sort(marks, function(mark_one, mark_two)
+        return vim.inspect(mark_one) < vim.inspect(mark_two)
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        started = { true },
+        outcome = { nil, 2 },
+        url = "https://api.anthropic.com/v1/messages",
+        user = "Review this text:\n\n1| I has a cat.\n2| It is very big.",
+        marks = {
+          { 0, 0, "GrammarVimSignCorrectness" },
+          { 0, 2, "GrammarVimCorrectness" },
+          { 1, 0, "GrammarVimSignEngagement" },
+          { 1, 6, "GrammarVimEngagement" },
+        },
+      }, {
+        started = started,
+        outcome = outcome,
+        url = requests[1].url,
+        user = requests[1].body.messages[1].content,
+        marks = marks,
+      })
+    end)
+
+    it("reports zero suggestions for clean text", function()
+      vim.system = function(_command, _opts, on_exit)
+        on_exit({ code = 0, signal = 0, stdout = EMPTY_REPLY, stderr = "" })
+        return {}
+      end
+      local check = require("grammar_vim.check")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "All good." })
+      local outcome
+
+      check.start(bufnr, require("grammar_vim.config").get(), function(...)
+        outcome = { ... }
+      end)
+      vim.wait(1000, function()
+        return outcome ~= nil
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ nil, 0 }, outcome)
+    end)
+
+    it("explains a rejected key without revealing it", function()
+      vim.system = function(_command, _opts, on_exit)
+        on_exit({ code = 0, signal = 0, stdout = "denied\n__grammar_vim_status__:401", stderr = "" })
+        return {}
+      end
+      local check = require("grammar_vim.check")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Text." })
+      local outcome
+
+      check.start(bufnr, require("grammar_vim.config").get(), function(...)
+        outcome = { ... }
+      end)
+      vim.wait(1000, function()
+        return outcome ~= nil
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same(
+        { "anthropic rejected the API key (HTTP 401); check environment variable ANTHROPIC_API_KEY" },
+        outcome
+      )
+    end)
+
+    it("reports a missing key before sending anything", function()
+      vim.env.ANTHROPIC_API_KEY = nil
+      local spawned = false
+      vim.system = function()
+        spawned = true
+        return {}
+      end
+      local check = require("grammar_vim.check")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Text." })
+      local outcome
+
+      check.start(bufnr, require("grammar_vim.config").get(), function(...)
+        outcome = { ... }
+      end)
+      vim.wait(1000, function()
+        return outcome ~= nil
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        { "API key for anthropic: ANTHROPIC_API_KEY is not set; export it or set api_key_cmd" },
+        false,
+      }, { outcome, spawned })
+    end)
+
+    it("stops the running check and keeps only the newest result", function()
+      local killed = {}
+      local pending_exit
+      vim.system = function(_command, _opts, on_exit)
+        if not pending_exit then
+          pending_exit = on_exit
+          return {
+            kill = function(_self, signal)
+              table.insert(killed, signal)
+              on_exit({ code = 0, signal = signal, stdout = "", stderr = "" })
+            end,
+          }
+        end
+        on_exit({ code = 0, signal = 0, stdout = EMPTY_REPLY, stderr = "" })
+        return {}
+      end
+      local check = require("grammar_vim.check")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Text." })
+      local outcomes = {}
+
+      check.start(bufnr, require("grammar_vim.config").get(), function(...)
+        table.insert(outcomes, { "first", ... })
+      end)
+      vim.wait(1000, function()
+        return pending_exit ~= nil
+      end)
+      check.start(bufnr, require("grammar_vim.config").get(), function(...)
+        table.insert(outcomes, { "second", ... })
+      end)
+      vim.wait(1000, function()
+        return #outcomes > 0
+      end)
+      vim.wait(200, function()
+        return #outcomes > 1
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ { 15 }, { { "second", nil, 0 } } }, { killed, outcomes })
+    end)
+
+    it("drops the reply of a buffer that was closed", function()
+      local pending_exit
+      vim.system = function(_command, _opts, on_exit)
+        pending_exit = on_exit
+        return {}
+      end
+      local check = require("grammar_vim.check")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+      local called = false
+
+      check.start(bufnr, require("grammar_vim.config").get(), function()
+        called = true
+      end)
+      vim.wait(1000, function()
+        return pending_exit ~= nil
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+      pending_exit({ code = 0, signal = 0, stdout = ANTHROPIC_REPLY, stderr = "" })
+      vim.wait(200, function()
+        return called
+      end)
+
+      assert.are.equal(false, called)
+    end)
+
+    it("reads the key from api_key_cmd", function()
+      local commands = {}
+      vim.system = function(command, opts, on_exit)
+        table.insert(commands, command[1])
+        if command[1] == "echo" then
+          on_exit({ code = 0, signal = 0, stdout = "sk-from-command\n", stderr = "" })
+          return {}
+        end
+        local config_path = command[vim.fn.index(command, "--config") + 2]
+        table.insert(commands, vim.fn.readfile(config_path)[3])
+        on_exit({ code = 0, signal = 0, stdout = EMPTY_REPLY, stderr = "" })
+        return { opts = opts }
+      end
+      require("grammar_vim").setup({ providers = { anthropic = { api_key_cmd = { "echo", "unused" } } } })
+      local check = require("grammar_vim.check")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Text." })
+      local outcome
+
+      check.start(bufnr, require("grammar_vim.config").get(), function(...)
+        outcome = { ... }
+      end)
+      vim.wait(1000, function()
+        return outcome ~= nil
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ { "echo", "curl", 'header = "x-api-key: sk-from-command"' }, { nil, 0 } }, { commands, outcome })
+    end)
+
+    it("refuses an empty buffer and an adapter that is not available", function()
+      local check = require("grammar_vim.check")
+      local empty = vim.api.nvim_create_buf(false, true)
+      local filled = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(filled, 0, -1, false, { "Text." })
+
+      local empty_result = { check.start(empty, require("grammar_vim.config").get(), function() end) }
+      require("grammar_vim").setup({ provider = "openai" })
+      local adapter_result = { check.start(filled, require("grammar_vim.config").get(), function() end) }
+      vim.api.nvim_buf_delete(empty, { force = true })
+      vim.api.nvim_buf_delete(filled, { force = true })
+
+      assert.same({
+        { nil, "the buffer has no text to check" },
+        { nil, "adapter openai is not available yet; use the anthropic or gemini adapter" },
+      }, { empty_result, adapter_result })
+    end)
+  end)
+end)

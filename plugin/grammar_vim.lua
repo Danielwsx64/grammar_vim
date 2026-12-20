@@ -8,3 +8,15 @@ if vim.fn.has("nvim-0.11") == 0 then
 end
 
 vim.g.loaded_grammar_vim = 1
+
+vim.api.nvim_create_user_command("Grammar", function(opts)
+  require("grammar_vim.command").run(opts)
+end, {
+  nargs = "+",
+  desc = "grammar_vim: check the buffer and work with its suggestions",
+  complete = function(arg_lead, cmdline)
+    return require("grammar_vim.command").complete(arg_lead, cmdline)
+  end,
+})
+
+vim.keymap.set("n", "<Plug>(GrammarVimCheck)", "<Cmd>Grammar check<CR>", { desc = "Grammar: check the buffer" })

@@ -9,24 +9,32 @@ paths:
 
 - One file per provider: `lua/grammar_vim/providers/<name>.lua` (`anthropic`, `gemini`, `openai`, `ollama`, …), registered by name in `grammar_vim.providers` (lazy `require` by name, no eager loading).
 - Each adapter implements the `grammar_vim.Provider` class and **only** translates:
-  - `build_request(prompt, provider_opts) -> grammar_vim.HttpRequest` (url, headers, JSON body) — pure, no I/O.
-  - `parse_response(status, body) -> grammar_vim.Suggestion[]|nil, err` — pure, no I/O.
+  - `build_request(prompt, provider_config, api_key) -> grammar_vim.HttpRequest` (url, headers, JSON body) — pure, no I/O.
+  - `parse_response(status, body) -> grammar_vim.Finding[]|nil, err` — pure, no I/O.
 - HTTP transport (curl via `vim.system`), timeouts, cancellation, and error-kind mapping live **once** in `grammar_vim.http`, not per provider.
 - Adapters never touch buffers, extmarks, or notify. Pure functions ⇒ testable with fixture JSON.
-- Model names, endpoints and API versions are config with sensible defaults — never hard-coded only.
+- Model names, endpoints and API versions are config with sensible defaults — never hard-coded only (`model`, `base_url`, `api_version`).
 
 ## Normalized suggestion schema
 
-Every provider returns the same shape; the rest of the plugin knows nothing about providers:
+Adapters return unanchored findings; `grammar_vim.anchor` turns them into suggestions. The rest of the plugin knows nothing about providers:
+
+    ---@class grammar_vim.Finding    what the adapter returns (via grammar_vim.findings.from_payload)
+    ---@field line integer          1-based, relative to the text sent
+    ---@field original string       exact single-line fragment the model flagged
+    ---@field replacement string    "" when there is no replacement
+    ---@field category grammar_vim.Category
+    ---@field message string        short human explanation
 
     ---@class grammar_vim.Suggestion
-    ---@field id string            stable within one check run
-    ---@field kind "spelling"|"grammar"|"style"|"clarity"|"tone"
-    ---@field severity "error"|"warning"|"hint"
+    ---@field id string             stable within one check run
+    ---@field category grammar_vim.Category   "correctness"|"clarity"|"engagement"|"delivery"|"false_friend"
     ---@field range { start_row: integer, start_col: integer, end_row: integer, end_col: integer }  0-based, end-exclusive
-    ---@field original string      exact text the range covered when checked
+    ---@field original string       exact text the range covered when checked
     ---@field replacement string|nil
-    ---@field message string       short human explanation
+    ---@field message string        short human explanation
+
+The response JSON schema lives once in `grammar_vim.prompt.response_schema()` and is strict-mode compatible (every property required, `additionalProperties = false`).
 
 ## Prompt & response
 
