@@ -9,27 +9,55 @@ describe("grammar_vim.findings", function()
             {
               line = 1,
               original = "has",
+              fix = "replace",
               replacement = "have",
               category = "correctness",
               message = " Verb agreement. ",
             },
-            { line = 2, original = "very big", replacement = "", category = "engagement", message = "Vague." },
+            {
+              line = 2,
+              original = "very big",
+              fix = "none",
+              replacement = "",
+              category = "engagement",
+              message = "Vague.",
+            },
           },
         }),
       }
 
       assert.same({
         {
-          { line = 1, original = "has", replacement = "have", category = "correctness", message = "Verb agreement." },
-          { line = 2, original = "very big", replacement = "", category = "engagement", message = "Vague." },
+          {
+            line = 1,
+            original = "has",
+            fix = "replace",
+            replacement = "have",
+            category = "correctness",
+            message = "Verb agreement.",
+          },
+          {
+            line = 2,
+            original = "very big",
+            fix = "none",
+            replacement = "",
+            category = "engagement",
+            message = "Vague.",
+          },
         },
       }, result)
     end)
 
     it("drops each kind of invalid item", function()
       local findings = require("grammar_vim.findings")
-      local valid =
-        { line = 1, original = "has", replacement = "have", category = "correctness", message = "Agreement." }
+      local valid = {
+        line = 1,
+        original = "has",
+        fix = "replace",
+        replacement = "have",
+        category = "correctness",
+        message = "Agreement.",
+      }
 
       local result = {
         findings.from_payload({
@@ -45,12 +73,57 @@ describe("grammar_vim.findings", function()
             vim.tbl_extend("force", valid, { replacement = "a\nb" }),
             vim.tbl_extend("force", valid, { category = "spelling" }),
             vim.tbl_extend("force", valid, { message = " " }),
-            { line = 1, original = "has", replacement = "have", category = "correctness" },
+            vim.tbl_extend("force", valid, { fix = "rewrite" }),
+            vim.tbl_extend("force", valid, { replacement = "" }),
+            vim.tbl_extend("force", valid, { replacement = "has" }),
+            { line = 1, original = "has", replacement = "have", category = "correctness", message = "Agreement." },
+            { line = 1, original = "has", fix = "replace", replacement = "have", category = "correctness" },
           },
         }),
       }
 
       assert.same({ { valid } }, result)
+    end)
+
+    it("keeps deletions and advice, blanking their replacement", function()
+      local findings = require("grammar_vim.findings")
+
+      local result = {
+        findings.from_payload({
+          suggestions = {
+            {
+              line = 1,
+              original = "really",
+              fix = "delete",
+              replacement = "really",
+              category = "clarity",
+              message = "Redundant.",
+            },
+            {
+              line = 2,
+              original = "thing",
+              fix = "none",
+              replacement = "item",
+              category = "engagement",
+              message = "Vague.",
+            },
+          },
+        }),
+      }
+
+      assert.same({
+        {
+          {
+            line = 1,
+            original = "really",
+            fix = "delete",
+            replacement = "",
+            category = "clarity",
+            message = "Redundant.",
+          },
+          { line = 2, original = "thing", fix = "none", replacement = "", category = "engagement", message = "Vague." },
+        },
+      }, result)
     end)
 
     it("keeps an empty list as clean text", function()
@@ -74,9 +147,24 @@ describe("grammar_vim.findings", function()
   describe("in_categories()", function()
     it("keeps only findings in the given categories", function()
       local findings = require("grammar_vim.findings")
-      local typo = { line = 1, original = "teh", replacement = "the", category = "correctness", message = "Typo." }
-      local vague = { line = 2, original = "thing", replacement = "", category = "engagement", message = "Vague." }
-      local wordy = { line = 3, original = "in order to", replacement = "to", category = "clarity", message = "Wordy." }
+      local typo = {
+        line = 1,
+        original = "teh",
+        fix = "replace",
+        replacement = "the",
+        category = "correctness",
+        message = "Typo.",
+      }
+      local vague =
+        { line = 2, original = "thing", fix = "none", replacement = "", category = "engagement", message = "Vague." }
+      local wordy = {
+        line = 3,
+        original = "in order to",
+        fix = "replace",
+        replacement = "to",
+        category = "clarity",
+        message = "Wordy.",
+      }
 
       assert.same({ typo, wordy }, findings.in_categories({ typo, vague, wordy }, { "clarity", "correctness" }))
     end)

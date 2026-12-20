@@ -22,7 +22,8 @@ Adapters return unanchored findings; `grammar_vim.anchor` turns them into sugges
     ---@class grammar_vim.Finding    what the adapter returns (via grammar_vim.findings.from_payload)
     ---@field line integer          1-based, relative to the text sent
     ---@field original string       exact single-line fragment the model flagged
-    ---@field replacement string    "" when there is no replacement
+    ---@field fix grammar_vim.FixKind  "replace"|"delete"|"none"
+    ---@field replacement string    "" unless fix is "replace"
     ---@field category grammar_vim.Category
     ---@field message string        short human explanation
 
@@ -31,7 +32,8 @@ Adapters return unanchored findings; `grammar_vim.anchor` turns them into sugges
     ---@field category grammar_vim.Category   "correctness"|"clarity"|"engagement"|"delivery"|"false_friend"
     ---@field range { start_row: integer, start_col: integer, end_row: integer, end_col: integer }  0-based, end-exclusive
     ---@field original string       exact text the range covered when checked
-    ---@field replacement string|nil
+    ---@field fix grammar_vim.FixKind
+    ---@field replacement string|nil  set only when fix is "replace"
     ---@field message string        short human explanation
 
 The response JSON schema lives once in `grammar_vim.prompt.response_schema()` and is strict-mode compatible (every property required, `additionalProperties = false`).

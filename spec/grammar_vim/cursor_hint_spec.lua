@@ -20,6 +20,7 @@ describe("grammar_vim.cursor_hint", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "replace",
           replacement = "have",
           message = "Agreement.",
         },
@@ -56,6 +57,7 @@ describe("grammar_vim.cursor_hint", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "replace",
           replacement = "have",
           message = "Agreement.",
         },
@@ -64,6 +66,7 @@ describe("grammar_vim.cursor_hint", function()
           category = "engagement",
           range = { start_row = 0, start_col = 8, end_row = 0, end_col = 16 },
           original = "very big",
+          fix = "replace",
           replacement = "huge",
           message = "Vague.",
         },
@@ -97,6 +100,7 @@ describe("grammar_vim.cursor_hint", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       }, { virtual_text = "cursor" })
@@ -126,6 +130,7 @@ describe("grammar_vim.cursor_hint", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       }, { virtual_text = "cursor" })
@@ -155,6 +160,7 @@ describe("grammar_vim.cursor_hint", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       }, { virtual_text = "cursor" })
@@ -185,6 +191,7 @@ describe("grammar_vim.cursor_hint", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       }, { virtual_text = "cursor" })
@@ -222,6 +229,7 @@ describe("grammar_vim.cursor_hint", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       }, { virtual_text = "cursor" })
@@ -258,6 +266,23 @@ describe("grammar_vim.cursor_hint", function()
         { "BufUnload", "BufWipeout" },
         {},
       }, { enabled_events, remaining_events, hints })
+    end)
+  end)
+
+  describe("is_enabled()", function()
+    it("follows enable and disable, and is false for a gone buffer", function()
+      local cursor_hint = require("grammar_vim.cursor_hint")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+
+      local before = cursor_hint.is_enabled(bufnr)
+      cursor_hint.enable(bufnr)
+      local enabled = cursor_hint.is_enabled(bufnr)
+      cursor_hint.disable(bufnr)
+      local disabled = cursor_hint.is_enabled(bufnr)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+      local gone = cursor_hint.is_enabled(bufnr)
+
+      assert.same({ false, true, false, false }, { before, enabled, disabled, gone })
     end)
   end)
 end)

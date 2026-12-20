@@ -16,6 +16,10 @@ local UNLOAD_EVENTS = { "BufUnload", "BufWipeout" }
 ---@field start_row integer 0-based
 ---@field end_row integer 0-based, exclusive; -1 for the end of the buffer
 
+---@class grammar_vim.Mark
+---@field extmark_id integer
+---@field suggestion grammar_vim.Suggestion With `range` read from the extmark
+
 ---@class grammar_vim.AddOptions
 ---@field virtual_text? grammar_vim.VirtualTextMode Only `"always"` adds explanations to the line marks
 
@@ -153,6 +157,51 @@ local function with_current_range(bufnr, mark)
   return current
 end
 
+---@param bufnr integer
+---@param mark vim.api.keyset.get_extmark_item
+---@return grammar_vim.Mark|nil
+local function to_mark(bufnr, mark)
+  local suggestion = with_current_range(bufnr, mark)
+  if not suggestion then
+    return nil
+  end
+  return { extmark_id = mark[1], suggestion = suggestion }
+end
+
+---@param mark vim.api.keyset.get_extmark_item
+---@return boolean
+local function is_line_mark(mark)
+  return (mark[4] or {}).sign_text ~= nil
+end
+
+---@param mark vim.api.keyset.get_extmark_item
+---@return boolean
+local function has_explanation(mark)
+  return (mark[4] or {}).virt_text ~= nil
+end
+
+-- The sign shows the row's highest-priority category, so it is rebuilt from the spans that remain.
+---@param bufnr integer
+---@param row integer
+local function refresh_line_mark(bufnr, row)
+  local row_marks = vim.api.nvim_buf_get_extmarks(bufnr, NAMESPACE, { row, 0 }, { row, -1 }, { details = true })
+  local line_marks = vim.tbl_filter(is_line_mark, row_marks)
+  local show_explanations = vim.iter(line_marks):any(has_explanation)
+  for _, mark in ipairs(line_marks) do
+    vim.api.nvim_buf_del_extmark(bufnr, NAMESPACE, mark[1])
+  end
+  local remaining = vim
+    .iter(row_marks)
+    :map(function(mark)
+      return with_current_range(bufnr, mark)
+    end)
+    :totable()
+  if #remaining == 0 then
+    return
+  end
+  mark_line(bufnr, row, remaining, show_explanations)
+end
+
 ---Drops everything known about the buffer, and stops its running check, once it is unloaded or wiped. Safe to call
 ---repeatedly.
 ---@param bufnr integer
@@ -216,13 +265,25 @@ function M.show(bufnr, suggestions, opts)
   return M.add(bufnr, suggestions, opts)
 end
 
----Suggestions whose span currently covers the position, with `range` read from their extmark, in extmark order.
----Staleness is not checked; see `is_stale`.
+---Removes one span and forgets its suggestion; the line's sign follows the spans that remain, and goes with the last.
+---@param bufnr integer
+---@param extmark_id integer
+function M.remove(bufnr, extmark_id)
+  local position = vim.api.nvim_buf_get_extmark_by_id(bufnr, NAMESPACE, extmark_id, {})
+  state.forget_extmark(bufnr, extmark_id)
+  if #position == 0 then
+    return
+  end
+  vim.api.nvim_buf_del_extmark(bufnr, NAMESPACE, extmark_id)
+  refresh_line_mark(bufnr, position[1])
+end
+
+---Marks whose span currently covers the position, in extmark order. Staleness is not checked; see `is_stale`.
 ---@param bufnr integer
 ---@param row integer 0-based
 ---@param col integer 0-based byte column
----@return grammar_vim.Suggestion[]
-function M.suggestions_at(bufnr, row, col)
+---@return grammar_vim.Mark[]
+function M.marks_at(bufnr, row, col)
   local marks = vim.api.nvim_buf_get_extmarks(bufnr, NAMESPACE, { row, col }, { row, col }, {
     overlap = true,
     details = true,
@@ -233,9 +294,32 @@ function M.suggestions_at(bufnr, row, col)
   return vim
     .iter(covering)
     :map(function(mark)
-      return with_current_range(bufnr, mark)
+      return to_mark(bufnr, mark)
     end)
     :totable()
+end
+
+---@param bufnr integer
+---@param extmark_id integer
+---@return grammar_vim.Mark|nil mark Nil when the span is gone or the id is not a span
+function M.mark_by_id(bufnr, extmark_id)
+  local position = vim.api.nvim_buf_get_extmark_by_id(bufnr, NAMESPACE, extmark_id, { details = true })
+  if #position == 0 then
+    return nil
+  end
+  return to_mark(bufnr, { extmark_id, position[1], position[2], position[3] })
+end
+
+---Suggestions whose span currently covers the position, with `range` read from their extmark, in extmark order.
+---Staleness is not checked; see `is_stale`.
+---@param bufnr integer
+---@param row integer 0-based
+---@param col integer 0-based byte column
+---@return grammar_vim.Suggestion[]
+function M.suggestions_at(bufnr, row, col)
+  return vim.tbl_map(function(mark)
+    return mark.suggestion
+  end, M.marks_at(bufnr, row, col))
 end
 
 ---Like `suggestions_at`, without the suggestions whose text no longer matches the buffer.

@@ -87,6 +87,17 @@ function M.enable(bufnr)
   })
 end
 
+---True when the explanation follows the cursor in the buffer.
+---@param bufnr integer
+---@return boolean
+function M.is_enabled(bufnr)
+  if not vim.api.nvim_buf_is_valid(bufnr) then
+    return false
+  end
+  local group = vim.api.nvim_create_augroup(render.AUGROUP, { clear = false })
+  return #vim.api.nvim_get_autocmds({ group = group, buffer = bufnr, event = REFRESH_EVENTS }) > 0
+end
+
 ---@param bufnr integer
 function M.disable(bufnr)
   hide(bufnr)

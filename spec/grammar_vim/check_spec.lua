@@ -6,8 +6,22 @@ local ANTHROPIC_REPLY = vim.json.encode({
       name = "report_suggestions",
       input = {
         suggestions = {
-          { line = 1, original = "has", replacement = "have", category = "correctness", message = "Agreement." },
-          { line = 2, original = "very big", replacement = "huge", category = "engagement", message = "Vague." },
+          {
+            line = 1,
+            original = "has",
+            fix = "replace",
+            replacement = "have",
+            category = "correctness",
+            message = "Agreement.",
+          },
+          {
+            line = 2,
+            original = "very big",
+            fix = "replace",
+            replacement = "huge",
+            category = "engagement",
+            message = "Vague.",
+          },
         },
       },
     },
@@ -27,7 +41,14 @@ local FIRST_CHUNK_REPLY = vim.json.encode({
       name = "report_suggestions",
       input = {
         suggestions = {
-          { line = 1, original = "has", replacement = "have", category = "correctness", message = "Agreement." },
+          {
+            line = 1,
+            original = "has",
+            fix = "replace",
+            replacement = "have",
+            category = "correctness",
+            message = "Agreement.",
+          },
         },
       },
     },
@@ -42,7 +63,14 @@ local SECOND_CHUNK_REPLY = vim.json.encode({
       name = "report_suggestions",
       input = {
         suggestions = {
-          { line = 1, original = "very big", replacement = "huge", category = "engagement", message = "Vague." },
+          {
+            line = 1,
+            original = "very big",
+            fix = "replace",
+            replacement = "huge",
+            category = "engagement",
+            message = "Vague.",
+          },
         },
       },
     },
@@ -193,6 +221,7 @@ describe("grammar_vim.check", function()
                 {
                   line = 1,
                   original = "recieved",
+                  fix = "replace",
                   replacement = "received",
                   category = "correctness",
                   message = "Spelling.",
@@ -200,6 +229,7 @@ describe("grammar_vim.check", function()
                 {
                   line = 2,
                   original = "in order to be able to",
+                  fix = "replace",
                   replacement = "to",
                   category = "clarity",
                   message = "Wordy.",
@@ -207,6 +237,7 @@ describe("grammar_vim.check", function()
                 {
                   line = 3,
                   original = "eventually",
+                  fix = "replace",
                   replacement = "possibly",
                   category = "false_friend",
                   message = "Eventually means in the end, not possibly.",
@@ -471,7 +502,14 @@ describe("grammar_vim.check", function()
           message = {
             content = vim.json.encode({
               suggestions = {
-                { line = 1, original = "has", replacement = "have", category = "correctness", message = "Agreement." },
+                {
+                  line = 1,
+                  original = "has",
+                  fix = "replace",
+                  replacement = "have",
+                  category = "correctness",
+                  message = "Agreement.",
+                },
               },
             }),
           },
@@ -516,6 +554,7 @@ describe("grammar_vim.check", function()
           category = "clarity",
           range = { start_row = 0, start_col = 6, end_row = 0, end_col = 9 },
           original = "has",
+          fix = "none",
           message = "Kept.",
         },
         {
@@ -523,6 +562,7 @@ describe("grammar_vim.check", function()
           category = "delivery",
           range = { start_row = 2, start_col = 0, end_row = 2, end_col = 2 },
           original = "It",
+          fix = "none",
           message = "Replaced.",
         },
       })
@@ -908,6 +948,7 @@ describe("grammar_vim.check", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       })

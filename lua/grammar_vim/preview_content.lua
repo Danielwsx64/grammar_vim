@@ -2,7 +2,18 @@ local category = require("grammar_vim.category")
 local suggestion_order = require("grammar_vim.suggestion_order")
 local untrusted_text = require("grammar_vim.untrusted_text")
 
-local NO_FIX = "(no direct fix)"
+---@type table<grammar_vim.FixKind, fun(suggestion: grammar_vim.Suggestion): string>
+local AFTER_TEXT = {
+  replace = function(suggestion)
+    return untrusted_text.plain(suggestion.replacement or "")
+  end,
+  delete = function()
+    return "(delete)"
+  end,
+  none = function()
+    return "(no direct fix)"
+  end,
+}
 
 ---@class grammar_vim.PreviewHighlight
 ---@field row integer 0-based
@@ -19,14 +30,10 @@ local M = {}
 ---@param suggestion grammar_vim.Suggestion
 ---@return string[]
 local function block_lines(suggestion)
-  local after = NO_FIX
-  if suggestion.replacement then
-    after = untrusted_text.plain(suggestion.replacement)
-  end
   return {
     category.label(suggestion.category),
     "Before: " .. untrusted_text.plain(suggestion.original),
-    "After:  " .. after,
+    "After:  " .. AFTER_TEXT[suggestion.fix](suggestion),
     "Reason: " .. untrusted_text.plain(suggestion.message),
   }
 end

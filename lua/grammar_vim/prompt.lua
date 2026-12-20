@@ -1,6 +1,7 @@
 local category = require("grammar_vim.category")
+local findings = require("grammar_vim.findings")
 
-local VERSION = 2
+local VERSION = 3
 
 local SYSTEM_TEMPLATE = [[
 You are a writing assistant reviewing English prose written by a person who may be a non-native speaker.
@@ -20,7 +21,9 @@ Report only problems in these categories.
 The text is given with numbered lines in the form "<line>| <text>". For every suggestion report:
 - line: the line number the fragment is on
 - original: the exact fragment copied character for character from that line, without the line number prefix
-- replacement: the corrected fragment, or an empty string when there is no direct replacement
+- fix: "replace" when the replacement corrects the fragment, "delete" when the fragment should be removed entirely
+  (for example a redundant word, sentence or line), "none" when there is only advice and no direct fix
+- replacement: the corrected fragment when fix is "replace", otherwise an empty string
 - category: one of %s
 - message: one short sentence explaining why
 
@@ -83,11 +86,12 @@ function M.response_schema(categories)
           properties = {
             line = { type = "integer" },
             original = { type = "string" },
+            fix = { type = "string", enum = findings.FIX_KINDS },
             replacement = { type = "string" },
             category = { type = "string", enum = category.normalize(categories) },
             message = { type = "string" },
           },
-          required = { "line", "original", "replacement", "category", "message" },
+          required = { "line", "original", "fix", "replacement", "category", "message" },
           additionalProperties = false,
         },
       },

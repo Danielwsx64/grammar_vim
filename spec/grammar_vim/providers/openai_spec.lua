@@ -58,6 +58,7 @@ describe("grammar_vim.providers.openai", function()
                   {
                     line = 1,
                     original = "has",
+                    fix = "replace",
                     replacement = "have",
                     category = "correctness",
                     message = "Agreement.",
@@ -70,7 +71,16 @@ describe("grammar_vim.providers.openai", function()
       })
 
       assert.same({
-        { { line = 1, original = "has", replacement = "have", category = "correctness", message = "Agreement." } },
+        {
+          {
+            line = 1,
+            original = "has",
+            fix = "replace",
+            replacement = "have",
+            category = "correctness",
+            message = "Agreement.",
+          },
+        },
       }, { openai.parse_response(200, body) })
     end)
 

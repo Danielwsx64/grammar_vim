@@ -90,6 +90,7 @@ describe("grammar_vim.navigate", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
         {
@@ -97,6 +98,7 @@ describe("grammar_vim.navigate", function()
           category = "clarity",
           range = { start_row = 0, start_col = 8, end_row = 0, end_col = 12 },
           original = "very",
+          fix = "none",
           message = "Weak intensifier.",
         },
         {
@@ -104,6 +106,7 @@ describe("grammar_vim.navigate", function()
           category = "correctness",
           range = { start_row = 1, start_col = 4, end_row = 1, end_col = 6 },
           original = "go",
+          fix = "none",
           message = "Agreement.",
         },
       })
@@ -140,6 +143,7 @@ describe("grammar_vim.navigate", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       })
@@ -175,6 +179,7 @@ describe("grammar_vim.navigate", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "none",
           message = "Agreement.",
         },
       })
@@ -202,6 +207,7 @@ describe("grammar_vim.navigate", function()
           category = "correctness",
           range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
           original = "has",
+          fix = "replace",
           replacement = "have",
           message = "Agreement.",
         },
