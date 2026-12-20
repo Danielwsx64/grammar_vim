@@ -1,5 +1,5 @@
 *grammar_vim.txt*
-                           For Neovim >= 0.11    Last change: 2026 December 19
+                           For Neovim >= 0.11    Last change: 2026 December 20
 
 ==============================================================================
 Table of Contents                              *grammar_vim-table-of-contents*
@@ -24,8 +24,10 @@ Table of Contents                              *grammar_vim-table-of-contents*
 
 
 
-  [!WARNING] **Work in progress.** Nothing below is implemented yet. This README
-  describes the planned API, which may still change.
+  [!WARNING] **Work in progress.** Configuration, API key resolution, the health
+  check and `:Grammar check` on the buffer or a selection, with all four
+  adapters, are implemented. Everything else below describes the planned API,
+  which may still change.
 Press a key and grammar_vim sends the current buffer (or a selection) to an LLM
 (Claude, Gemini, OpenAI, or a local model). It underlines spelling, grammar,
 style and clarity issues in place. You can jump between them, read the
@@ -35,7 +37,7 @@ explanation, and apply or dismiss each fix without leaving the editor.
 FEATURES (PLANNED)                *grammar_vim-grammar_vim-features-(planned)*
 
 - **Bring your own LLM**: Anthropic (Claude), Google (Gemini), OpenAI and Ollama (local), each with a configurable model and endpoint.
-- **Inline marks**: suggestions are underlined in place (or shown as `vim.diagnostic` entries if you prefer).
+- **Inline marks**: suggestions are underlined in place and their lines are flagged in the sign column.
 - **Fast navigation**: jump to the next/previous suggestion, preview the explanation in a float.
 - **Apply or dismiss**: one keystroke per fix, one undo step per fix.
 - **Picker**: list all suggestions with Telescope, or with `vim.ui.select` when Telescope isn’t installed.
@@ -87,57 +89,150 @@ CONFIGURATION                          *grammar_vim-grammar_vim-configuration*
 
 You don’t have to call `setup()`. The plugin works with its defaults. You can
 configure it with `setup(opts)` (or lazy’s `opts`), or by setting
-`vim.g.grammar_vim` before the plugin loads.
+`vim.g.grammar_vim` before the plugin loads. Options are merged in that order:
+defaults, then `vim.g.grammar_vim`, then `setup(opts)`. Lists (`categories`,
+`filetypes`, `api_key_cmd`) replace the default instead of being merged.
+
+An unknown option or a wrong type gives one error message, and the previous
+valid configuration (the defaults at first) stays in use. `:Grammar check`
+refuses to run until the configuration is fixed, so your text never goes to a
+provider you didn’t choose. `:checkhealth grammar_vim` shows the same error.
 
 >lua
     require("grammar_vim").setup({
-      -- "anthropic" | "gemini" | "openai" | "ollama"
       provider = "anthropic",
 
       providers = {
         anthropic = {
           model = "claude-sonnet-5-5",
+          base_url = "https://api.anthropic.com",
           api_key_env = "ANTHROPIC_API_KEY",
         },
         gemini = {
-          model = "gemini-2.5-flash",
+          model = "gemini-3.5-flash-lite",
+          base_url = "https://generativelanguage.googleapis.com",
           api_key_env = "GEMINI_API_KEY",
         },
         openai = {
           model = "gpt-5-mini",
+          base_url = "https://api.openai.com/v1",
           api_key_env = "OPENAI_API_KEY",
         },
         ollama = {
           model = "llama3.1",
           base_url = "http://localhost:11434",
         },
+        -- Any endpoint compatible with one of the built-in adapters
+        groq = {
+          adapter = "openai",
+          model = "llama-3.3-70b-versatile",
+          base_url = "https://api.groq.com/openai/v1",
+          api_key_env = "GROQ_API_KEY",
+        },
       },
 
-      -- Language and style instructions sent to the model
+      styles = {
+        academic = "Academic writing for peer-reviewed papers: formal, precise, hedged claims.",
+      },
+      style = "natural",
+
       language = "en-US",
-      style = "Clear and concise technical writing",
-
-      -- Which kinds of suggestions to show
-      kinds = { "spelling", "grammar", "style", "clarity", "tone" },
-
-      -- "extmarks" (underline in place) | "diagnostics" (vim.diagnostic)
-      render = "extmarks",
-
-      -- Wrap around when navigating past the last/first suggestion
+      categories = { "correctness", "clarity", "engagement", "delivery", "false_friend" },
+      filetypes = {},
       wrap = true,
-
-      -- Request timeout in milliseconds
       timeout = 30000,
     })
 <
 
+  -----------------------------------------------------------------------
+  Option                  Purpose                 Default
+  ----------------------- ----------------------- -----------------------
+  provider                Name of the active      "anthropic"
+                          entry in providers
+
+  providers               Settings for each       anthropic, gemini,
+                          provider, see below     openai, ollama
+
+  styles                  Named writing-style     professional, natural,
+                          instructions (audience, technical
+                          formality, domain).
+                          Merged with the presets
+
+  style                   Name of the active      "natural"
+                          entry in styles
+
+  language                English variant         "en-US"
+                          suggestions should
+                          follow
+
+  categories              Suggestion categories   All
+                          to show: correctness,
+                          clarity, engagement,
+                          delivery, false_friend
+
+  filetypes               Filetypes allowed to be {}
+                          checked (empty means
+                          any buffer)
+
+  wrap                    Whether next/previous   true
+                          wraps around at the
+                          ends of the buffer
+
+  timeout                 How long to wait for    30000
+                          the provider, in
+                          milliseconds
+  -----------------------------------------------------------------------
+`categories` and `wrap` are validated now and take effect once the features
+that use them ship.
+
+
+PROVIDERS ~
+
+Each entry in `providers` accepts:
+
+  -----------------------------------------------------------------------
+  Field                               Purpose
+  ----------------------------------- -----------------------------------
+  adapter                             Request format: "anthropic",
+                                      "gemini", "openai" or "ollama".
+                                      Built-in entries default to their
+                                      own name; your own entries must set
+                                      it
+
+  model                               Model name (letters, digits, ., -,
+                                      _, : and /)
+
+  base_url                            API endpoint. Must use https://;
+                                      http:// is allowed only for
+                                      localhost, 127.0.0.1 and [::1]
+
+  num_ctx                             Context window in tokens, sent to
+                                      ollama only. Unset uses the
+                                      server’s default
+
+  api_version                         API version sent to the provider
+                                      (letters, digits, ., -, _).
+                                      Defaults to the adapter’s version:
+                                      2023-06-01 for anthropic, v1beta
+                                      for gemini
+
+  api_key_env                         Environment variable holding the
+                                      key, or false to turn off a
+                                      built-in one
+
+  api_key_cmd                         Command (a list of strings) whose
+                                      output is the key
+  -----------------------------------------------------------------------
+Setting only some fields of a built-in entry keeps the others.
+
 
 API KEYS ~
 
-API keys are **never** set as literal strings in your config. Use either:
+API keys are **never** set as literal strings in your config. An `api_key`
+field is rejected. Use either:
 
-- an environment variable: `api_key_env = "ANTHROPIC_API_KEY"` (the default for each provider), or
-- a command whose stdout is the key:
+- an environment variable: `api_key_env = "ANTHROPIC_API_KEY"` (the default for each cloud provider), or
+- a command whose output is the key:
 
 >lua
     providers = {
@@ -146,6 +241,12 @@ API keys are **never** set as literal strings in your config. Use either:
       },
     }
 <
+
+- `api_key_cmd` wins over `api_key_env` when both are set.
+- Only the first line of the command output is used, so `pass` entries with extra metadata lines work. Surrounding whitespace is trimmed; a key with spaces or control characters inside is rejected.
+- The command must finish within 10 seconds.
+- An entry with no key source needs no key, as with `ollama`. Set `api_key_env = false` to point a built-in entry at a local server that needs none.
+- The key is never logged, shown in a message or saved.
 
 
 USAGE                                          *grammar_vim-grammar_vim-usage*
@@ -156,7 +257,7 @@ COMMANDS ~
   ------------------------------------------------------------------------
   Command             Description
   ------------------- ----------------------------------------------------
-  :Grammar check      Check the buffer, or the selected range
+  :Grammar check      Check the buffer, or the selected lines
 
   :Grammar next       Jump to the next suggestion
 
@@ -172,6 +273,31 @@ COMMANDS ~
 
   :Grammar cancel     Cancel the running check
   ------------------------------------------------------------------------
+Only `check` is available so far; the other subcommands are planned.
+
+
+CHECKING ~
+
+`:Grammar check` sends the buffer to the active provider in the background, so
+you can keep editing. With a range (`:'<,'>Grammar check`, `:10,20Grammar
+check`, or `<Plug>(GrammarVimCheck)` in visual mode) only those lines are sent;
+a characterwise selection is widened to whole lines, and marks outside the
+range stay in place. When `filetypes` is not empty, a buffer whose filetype is
+not listed is refused and nothing is sent. When the reply arrives, each flagged
+span is underlined with its category’s highlight and each affected line gets
+a `●` sign, coloured by the most important category on that line
+(correctness, clarity, engagement, delivery, then false friend). Running the
+check again stops a check still running on that buffer and replaces the
+previous marks. When nothing is flagged, you get a message saying the text
+looks clean.
+
+Every adapter asks the model for the same structured reply, so marks look the
+same whichever provider you use:
+
+- `anthropic` and `gemini`: cloud APIs with a key.
+- `openai`: OpenAI, or any endpoint compatible with its Chat Completions API and structured outputs (Groq, OpenRouter, LM Studio, llama.cpp server, Ollama’s `/v1`). Without a key source, no `Authorization` header is sent.
+- `ollama`: a local Ollama server. No key is needed unless it sits behind an authenticating proxy (then set `api_key_env` or `api_key_cmd`). Pull the model first (`ollama pull <model>`); if the server isn’t running, the error asks whether `ollama serve` is up. Local models are slower, so raise `timeout` if checks time out. Ollama’s default context window is small and it silently drops the start of longer prompts, so set `num_ctx` for long buffers.
+
 
 KEYMAPS ~
 
@@ -209,17 +335,35 @@ first use:
 
 HIGHLIGHT GROUPS ~
 
-  Group                  Default link
-  ---------------------- --------------------------
-  GrammarVimError        DiagnosticUnderlineError
-  GrammarVimWarning      DiagnosticUnderlineWarn
-  GrammarVimSuggestion   DiagnosticUnderlineHint
+Every group is defined with `default = true`, so your colorscheme or your own
+`:highlight` definitions win.
+
+  -------------------------------------------------------------------------------------------------------------------
+  Category       Span group              Default link               Sign group                  Default link
+  -------------- ----------------------- -------------------------- --------------------------- ---------------------
+  Correctness    GrammarVimCorrectness   DiagnosticUnderlineError   GrammarVimSignCorrectness   DiagnosticSignError
+
+  Clarity        GrammarVimClarity       DiagnosticUnderlineWarn    GrammarVimSignClarity       DiagnosticSignWarn
+
+  Engagement     GrammarVimEngagement    DiagnosticUnderlineInfo    GrammarVimSignEngagement    DiagnosticSignInfo
+
+  Delivery       GrammarVimDelivery      DiagnosticUnderlineHint    GrammarVimSignDelivery      DiagnosticSignHint
+
+  False friend / GrammarVimFalseFriend   SpellRare                  GrammarVimSignFalseFriend   Special
+  literal
+  translation
+  -------------------------------------------------------------------------------------------------------------------
 
 HEALTH CHECK ~
 
 >vim
     :checkhealth grammar_vim
 <
+
+Reports the Neovim version, whether `curl` is on `$PATH`, whether the
+configuration is valid, the active provider, whether its API key can be
+resolved, and whether Telescope is installed (a warning only). The key itself
+is never shown.
 
 
 PRIVACY                                      *grammar_vim-grammar_vim-privacy*
