@@ -3,6 +3,7 @@ describe("grammar_vim.highlights", function()
     for _, name in ipairs({ "Correctness", "Clarity", "Engagement", "Delivery", "FalseFriend" }) do
       vim.api.nvim_set_hl(0, "GrammarVim" .. name, {})
       vim.api.nvim_set_hl(0, "GrammarVimSign" .. name, {})
+      vim.api.nvim_set_hl(0, "GrammarVimVirtualText" .. name, {})
     end
   end)
 
@@ -13,16 +14,21 @@ describe("grammar_vim.highlights", function()
       highlights.define()
 
       assert.same({
-        GrammarVimCorrectness = "DiagnosticUnderlineError",
-        GrammarVimClarity = "DiagnosticUnderlineWarn",
-        GrammarVimEngagement = "DiagnosticUnderlineInfo",
-        GrammarVimDelivery = "DiagnosticUnderlineHint",
-        GrammarVimFalseFriend = "SpellRare",
-        GrammarVimSignCorrectness = "DiagnosticSignError",
-        GrammarVimSignClarity = "DiagnosticSignWarn",
-        GrammarVimSignEngagement = "DiagnosticSignInfo",
-        GrammarVimSignDelivery = "DiagnosticSignHint",
-        GrammarVimSignFalseFriend = "Special",
+        GrammarVimCorrectness = "SpellBad",
+        GrammarVimClarity = "SpellLocal",
+        GrammarVimEngagement = "SpellLocal",
+        GrammarVimDelivery = "SpellLocal",
+        GrammarVimFalseFriend = "SpellCap",
+        GrammarVimSignCorrectness = "ErrorMsg",
+        GrammarVimSignClarity = "Directory",
+        GrammarVimSignEngagement = "Directory",
+        GrammarVimSignDelivery = "Directory",
+        GrammarVimSignFalseFriend = "WarningMsg",
+        GrammarVimVirtualTextCorrectness = "ErrorMsg",
+        GrammarVimVirtualTextClarity = "Directory",
+        GrammarVimVirtualTextEngagement = "Directory",
+        GrammarVimVirtualTextDelivery = "Directory",
+        GrammarVimVirtualTextFalseFriend = "WarningMsg",
       }, {
         GrammarVimCorrectness = vim.api.nvim_get_hl(0, { name = "GrammarVimCorrectness" }).link,
         GrammarVimClarity = vim.api.nvim_get_hl(0, { name = "GrammarVimClarity" }).link,
@@ -34,6 +40,11 @@ describe("grammar_vim.highlights", function()
         GrammarVimSignEngagement = vim.api.nvim_get_hl(0, { name = "GrammarVimSignEngagement" }).link,
         GrammarVimSignDelivery = vim.api.nvim_get_hl(0, { name = "GrammarVimSignDelivery" }).link,
         GrammarVimSignFalseFriend = vim.api.nvim_get_hl(0, { name = "GrammarVimSignFalseFriend" }).link,
+        GrammarVimVirtualTextCorrectness = vim.api.nvim_get_hl(0, { name = "GrammarVimVirtualTextCorrectness" }).link,
+        GrammarVimVirtualTextClarity = vim.api.nvim_get_hl(0, { name = "GrammarVimVirtualTextClarity" }).link,
+        GrammarVimVirtualTextEngagement = vim.api.nvim_get_hl(0, { name = "GrammarVimVirtualTextEngagement" }).link,
+        GrammarVimVirtualTextDelivery = vim.api.nvim_get_hl(0, { name = "GrammarVimVirtualTextDelivery" }).link,
+        GrammarVimVirtualTextFalseFriend = vim.api.nvim_get_hl(0, { name = "GrammarVimVirtualTextFalseFriend" }).link,
       })
     end)
 
@@ -56,7 +67,10 @@ describe("grammar_vim.highlights", function()
       vim.cmd("highlight clear")
       vim.api.nvim_exec_autocmds("ColorScheme", {})
 
-      assert.are.equal("DiagnosticUnderlineError", vim.api.nvim_get_hl(0, { name = "GrammarVimCorrectness" }).link)
+      assert.same({ "SpellBad", "Directory" }, {
+        vim.api.nvim_get_hl(0, { name = "GrammarVimCorrectness" }).link,
+        vim.api.nvim_get_hl(0, { name = "GrammarVimVirtualTextClarity" }).link,
+      })
     end)
   end)
 end)

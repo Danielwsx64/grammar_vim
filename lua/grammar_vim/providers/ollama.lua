@@ -1,5 +1,4 @@
 local findings = require("grammar_vim.findings")
-local prompt = require("grammar_vim.prompt")
 
 local M = {}
 
@@ -35,7 +34,7 @@ function M.build_request(request_prompt, provider_config, api_key)
       model = provider_config.model,
       stream = false,
       options = request_options(provider_config),
-      format = prompt.response_schema(),
+      format = request_prompt.schema,
       messages = {
         { role = "system", content = request_prompt.system },
         { role = "user", content = request_prompt.user },

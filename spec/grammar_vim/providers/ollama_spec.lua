@@ -2,10 +2,9 @@ describe("grammar_vim.providers.ollama", function()
   describe("build_request()", function()
     it("asks for a single reply shaped by the shared schema", function()
       local ollama = require("grammar_vim.providers.ollama")
-      local prompt = require("grammar_vim.prompt")
 
       local request = ollama.build_request(
-        { system = "Be helpful.", user = "1| I has a cat." },
+        { system = "Be helpful.", user = "1| I has a cat.", schema = { title = "schema fixture" } },
         { adapter = "ollama", model = "llama-test", base_url = "http://localhost:11434/" },
         nil
       )
@@ -16,7 +15,7 @@ describe("grammar_vim.providers.ollama", function()
         body = {
           model = "llama-test",
           stream = false,
-          format = prompt.response_schema(),
+          format = { title = "schema fixture" },
           messages = {
             { role = "system", content = "Be helpful." },
             { role = "user", content = "1| I has a cat." },

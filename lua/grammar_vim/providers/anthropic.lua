@@ -1,5 +1,4 @@
 local findings = require("grammar_vim.findings")
-local prompt = require("grammar_vim.prompt")
 
 local DEFAULT_API_VERSION = "2023-06-01"
 local MAX_TOKENS = 8192
@@ -46,7 +45,7 @@ function M.build_request(request_prompt, provider_config, api_key)
         {
           name = TOOL_NAME,
           description = "Report every suggestion found in the text.",
-          input_schema = prompt.response_schema(),
+          input_schema = request_prompt.schema,
         },
       },
       tool_choice = { type = "tool", name = TOOL_NAME },

@@ -57,4 +57,17 @@ function M.from_payload(payload)
   return vim.tbl_map(to_finding, vim.tbl_filter(is_valid_item, payload.suggestions))
 end
 
+---@param found grammar_vim.Finding[]
+---@param categories grammar_vim.Category[]
+---@return grammar_vim.Finding[]
+function M.in_categories(found, categories)
+  local enabled = {}
+  for _, name in ipairs(categories) do
+    enabled[name] = true
+  end
+  return vim.tbl_filter(function(finding)
+    return enabled[finding.category] == true
+  end, found)
+end
+
 return M

@@ -10,6 +10,7 @@ local OPTION_TYPES = {
   language = "string",
   categories = "table",
   filetypes = "table",
+  virtual_text = "boolean",
   wrap = "boolean",
   timeout = "number",
 }
@@ -56,6 +57,7 @@ local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 ---@field language? string
 ---@field categories? grammar_vim.Category[]
 ---@field filetypes? string[]
+---@field virtual_text? boolean Show each suggestion's category and explanation at the end of its line
 ---@field wrap? boolean
 ---@field timeout? integer Milliseconds
 
@@ -67,6 +69,7 @@ local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 ---@field language string
 ---@field categories grammar_vim.Category[]
 ---@field filetypes string[]
+---@field virtual_text boolean
 ---@field wrap boolean
 ---@field timeout integer
 
@@ -115,6 +118,7 @@ local function default_config()
     language = "en-US",
     categories = category.names(),
     filetypes = {},
+    virtual_text = true,
     wrap = true,
     timeout = 30000,
   }
@@ -167,6 +171,9 @@ local function check_categories(value)
   local ok, err = check_string_list("categories", value)
   if not ok then
     return nil, err
+  end
+  if #value == 0 then
+    return nil, "categories: expected at least one category"
   end
   for _, name in ipairs(value) do
     if not category.is_valid(name) then

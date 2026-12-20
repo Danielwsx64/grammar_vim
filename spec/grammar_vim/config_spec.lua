@@ -37,6 +37,7 @@ local function expected_defaults()
     language = "en-US",
     categories = vim.deepcopy(CATEGORIES),
     filetypes = {},
+    virtual_text = true,
     wrap = true,
     timeout = 30000,
   }
@@ -177,6 +178,11 @@ describe("grammar_vim.config", function()
         message = "timeout: expected number, got string",
       },
       {
+        label = "rejects a virtual_text that is not a boolean",
+        setup_opts = { virtual_text = "yes" },
+        message = "virtual_text: expected boolean, got string",
+      },
+      {
         label = "rejects a non-positive timeout",
         setup_opts = { timeout = 0 },
         message = "timeout: expected a positive integer of milliseconds",
@@ -195,6 +201,11 @@ describe("grammar_vim.config", function()
         label = "rejects an unknown category",
         setup_opts = { categories = { "clarity", "spelling" } },
         message = "categories: unknown category spelling (valid: correctness, clarity, engagement, delivery, false_friend)",
+      },
+      {
+        label = "rejects an empty categories list",
+        setup_opts = { categories = {} },
+        message = "categories: expected at least one category",
       },
       {
         label = "rejects a remote http endpoint",

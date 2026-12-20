@@ -7,7 +7,7 @@
 ![license: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 > [!WARNING]
-> **Work in progress.** Configuration, API key resolution, the health check and `:Grammar check` on the buffer or a selection, with all four adapters, are implemented. Everything else below describes the planned API, which may still change.
+> **Work in progress.** Configuration, API key resolution, the health check and `:Grammar check` on the buffer or a selection, with all four adapters, categorized suggestions and their explanations are implemented. Everything else below describes the planned API, which may still change.
 
 Press a key and grammar_vim sends the current buffer (or a selection) to an LLM (Claude, Gemini, OpenAI, or a local model). It underlines spelling, grammar, style and clarity issues in place. You can jump between them, read the explanation, and apply or dismiss each fix without leaving the editor.
 
@@ -15,6 +15,7 @@ Press a key and grammar_vim sends the current buffer (or a selection) to an LLM 
 
 - **Bring your own LLM**: Anthropic (Claude), Google (Gemini), OpenAI and Ollama (local), each with a configurable model and endpoint.
 - **Inline marks**: suggestions are underlined in place and their lines are flagged in the sign column.
+- **Categorized, explained suggestions**: each one fixes a single word, phrase or sentence and is labelled Correctness, Clarity, Engagement, Delivery or False friend / literal translation, with a one-line reason at the end of its line.
 - **Fast navigation**: jump to the next/previous suggestion, preview the explanation in a float.
 - **Apply or dismiss**: one keystroke per fix, one undo step per fix.
 - **Picker**: list all suggestions with Telescope, or with `vim.ui.select` when Telescope isn't installed.
@@ -104,6 +105,7 @@ require("grammar_vim").setup({
   language = "en-US",
   categories = { "correctness", "clarity", "engagement", "delivery", "false_friend" },
   filetypes = {},
+  virtual_text = true,
   wrap = true,
   timeout = 30000,
 })
@@ -116,12 +118,13 @@ require("grammar_vim").setup({
 | `styles` | Named writing-style instructions (audience, formality, domain). Merged with the presets | `professional`, `natural`, `technical` |
 | `style` | Name of the active entry in `styles` | `"natural"` |
 | `language` | English variant suggestions should follow | `"en-US"` |
-| `categories` | Suggestion categories to show: `correctness`, `clarity`, `engagement`, `delivery`, `false_friend` | All |
+| `categories` | Suggestion categories to ask for and show: `correctness`, `clarity`, `engagement`, `delivery`, `false_friend`. Must not be empty | All |
 | `filetypes` | Filetypes allowed to be checked (empty means any buffer) | `{}` |
+| `virtual_text` | Show each suggestion's category and explanation at the end of its line | `true` |
 | `wrap` | Whether next/previous wraps around at the ends of the buffer | `true` |
 | `timeout` | How long to wait for the provider, in milliseconds | `30000` |
 
-`categories` and `wrap` are validated now and take effect once the features that use them ship.
+`wrap` is validated now and takes effect once next/previous navigation ships.
 
 ### Providers
 
@@ -179,7 +182,7 @@ Only `check` is available so far; the other subcommands are planned.
 
 ### Checking
 
-`:Grammar check` sends the buffer to the active provider in the background, so you can keep editing. With a range (`:'<,'>Grammar check`, `:10,20Grammar check`, or `<Plug>(GrammarVimCheck)` in visual mode) only those lines are sent; a characterwise selection is widened to whole lines, and marks outside the range stay in place. When `filetypes` is not empty, a buffer whose filetype is not listed is refused and nothing is sent. When the reply arrives, each flagged span is underlined with its category's highlight and each affected line gets a `●` sign, coloured by the most important category on that line (correctness, clarity, engagement, delivery, then false friend). Running the check again stops a check still running on that buffer and replaces the previous marks. When nothing is flagged, you get a message saying the text looks clean.
+`:Grammar check` sends the buffer to the active provider in the background, so you can keep editing. With a range (`:'<,'>Grammar check`, `:10,20Grammar check`, or `<Plug>(GrammarVimCheck)` in visual mode) only those lines are sent; a characterwise selection is widened to whole lines, and marks outside the range stay in place. When `filetypes` is not empty, a buffer whose filetype is not listed is refused and nothing is sent. When the reply arrives, each flagged span is underlined with its category's highlight and each affected line gets a `●` sign, coloured by the most important category on that line (correctness, clarity, engagement, delivery, then false friend). Each suggestion targets one word, phrase or sentence, never the whole text. With `virtual_text` on, the end of each marked line shows `Category: explanation` for every suggestion on it, listed from left to right. Only the `categories` you enabled are asked for and shown. Running the check again stops a check still running on that buffer and replaces the previous marks. When nothing is flagged, you get a message saying the text looks clean.
 
 Every adapter asks the model for the same structured reply, so marks look the same whichever provider you use:
 
@@ -222,13 +225,15 @@ require("telescope").load_extension("grammar_vim")
 
 Every group is defined with `default = true`, so your colorscheme or your own `:highlight` definitions win.
 
-| Category | Span group | Default link | Sign group | Default link |
+| Category | Span group | Sign group | Virtual-text group | Default link (span / sign and text) |
 | --- | --- | --- | --- | --- |
-| Correctness | `GrammarVimCorrectness` | `DiagnosticUnderlineError` | `GrammarVimSignCorrectness` | `DiagnosticSignError` |
-| Clarity | `GrammarVimClarity` | `DiagnosticUnderlineWarn` | `GrammarVimSignClarity` | `DiagnosticSignWarn` |
-| Engagement | `GrammarVimEngagement` | `DiagnosticUnderlineInfo` | `GrammarVimSignEngagement` | `DiagnosticSignInfo` |
-| Delivery | `GrammarVimDelivery` | `DiagnosticUnderlineHint` | `GrammarVimSignDelivery` | `DiagnosticSignHint` |
-| False friend / literal translation | `GrammarVimFalseFriend` | `SpellRare` | `GrammarVimSignFalseFriend` | `Special` |
+| Correctness | `GrammarVimCorrectness` | `GrammarVimSignCorrectness` | `GrammarVimVirtualTextCorrectness` | `SpellBad` / `ErrorMsg` (red) |
+| Clarity | `GrammarVimClarity` | `GrammarVimSignClarity` | `GrammarVimVirtualTextClarity` | `SpellLocal` / `Directory` (blue) |
+| Engagement | `GrammarVimEngagement` | `GrammarVimSignEngagement` | `GrammarVimVirtualTextEngagement` | `SpellLocal` / `Directory` (blue) |
+| Delivery | `GrammarVimDelivery` | `GrammarVimSignDelivery` | `GrammarVimVirtualTextDelivery` | `SpellLocal` / `Directory` (blue) |
+| False friend / literal translation | `GrammarVimFalseFriend` | `GrammarVimSignFalseFriend` | `GrammarVimVirtualTextFalseFriend` | `SpellCap` / `WarningMsg` (yellow) |
+
+The defaults link to spell and message groups, which colorschemes restyle in their own tones: red for errors, yellow for wrong terms, blue for improvements. The colour names are what most themes use.
 
 ### Health check
 

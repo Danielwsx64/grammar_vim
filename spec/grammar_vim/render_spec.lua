@@ -138,7 +138,7 @@ describe("grammar_vim.render", function()
         },
       })
 
-      render.show(bufnr, {}, { start_row = 1, end_row = 2 })
+      render.show(bufnr, {}, { rows = { start_row = 1, end_row = 2 } })
       local rows = vim.tbl_map(function(mark)
         return mark[2]
       end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, {}))
@@ -146,6 +146,116 @@ describe("grammar_vim.render", function()
       vim.api.nvim_buf_delete(bufnr, { force = true })
 
       assert.same({ 0, 0, 2, 2 }, rows)
+    end)
+
+    it("shows each explanation at the end of its line, ordered by column", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a very big cat.", "Fine line.", "It is actual." })
+
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "engagement",
+          range = { start_row = 0, start_col = 8, end_row = 0, end_col = 16 },
+          original = "very big",
+          message = "Vague.",
+        },
+        {
+          id = "2",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          replacement = "have",
+          message = "Agreement.",
+        },
+        {
+          id = "3",
+          category = "false_friend",
+          range = { start_row = 2, start_col = 6, end_row = 2, end_col = 12 },
+          original = "actual",
+          replacement = "current",
+          message = "Means real, not current.",
+        },
+      }, { virtual_text = true })
+      local lines = vim.tbl_map(
+        function(mark)
+          return { row = mark[2], virt_text = mark[4].virt_text, virt_text_pos = mark[4].virt_text_pos }
+        end,
+        vim.tbl_filter(function(mark)
+          return mark[4].sign_text ~= nil
+        end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      )
+      table.sort(lines, function(line_one, line_two)
+        return line_one.row < line_two.row
+      end)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        {
+          row = 0,
+          virt_text = {
+            { "Correctness: Agreement.", "GrammarVimVirtualTextCorrectness" },
+            { "  " },
+            { "Engagement: Vague.", "GrammarVimVirtualTextEngagement" },
+          },
+          virt_text_pos = "eol",
+        },
+        {
+          row = 2,
+          virt_text = { { "False friend: Means real, not current.", "GrammarVimVirtualTextFalseFriend" } },
+          virt_text_pos = "eol",
+        },
+      }, lines)
+    end)
+
+    it("shows no explanation when virtual text is off", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          message = "Agreement.",
+        },
+      }, { virtual_text = false })
+      local virtual_texts = vim.tbl_map(function(mark)
+        return mark[4].virt_text or false
+      end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ false, false }, virtual_texts)
+    end)
+
+    it("replaces control characters in an explanation", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          message = "Verb\tagreement\r.",
+        },
+      }, { virtual_text = true })
+      local virtual_texts = vim.tbl_map(
+        function(mark)
+          return mark[4].virt_text
+        end,
+        vim.tbl_filter(function(mark)
+          return mark[4].sign_text ~= nil
+        end, vim.api.nvim_buf_get_extmarks(bufnr, render.NAMESPACE, 0, -1, { details = true }))
+      )
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ { { "Correctness: Verb agreement .", "GrammarVimVirtualTextCorrectness" } } }, virtual_texts)
     end)
   end)
 end)

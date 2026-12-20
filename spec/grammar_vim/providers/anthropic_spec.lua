@@ -2,14 +2,17 @@ describe("grammar_vim.providers.anthropic", function()
   describe("build_request()", function()
     it("forces the suggestion tool with the shared schema", function()
       local anthropic = require("grammar_vim.providers.anthropic")
-      local prompt = require("grammar_vim.prompt")
 
-      local request = anthropic.build_request({ system = "Be helpful.", user = "1| I has a cat." }, {
-        adapter = "anthropic",
-        model = "claude-test",
-        base_url = "https://api.anthropic.com/",
-        api_key_env = "ANTHROPIC_API_KEY",
-      }, "sk-test")
+      local request = anthropic.build_request(
+        { system = "Be helpful.", user = "1| I has a cat.", schema = { title = "schema fixture" } },
+        {
+          adapter = "anthropic",
+          model = "claude-test",
+          base_url = "https://api.anthropic.com/",
+          api_key_env = "ANTHROPIC_API_KEY",
+        },
+        "sk-test"
+      )
 
       assert.same({
         url = "https://api.anthropic.com/v1/messages",
@@ -27,7 +30,7 @@ describe("grammar_vim.providers.anthropic", function()
             {
               name = "report_suggestions",
               description = "Report every suggestion found in the text.",
-              input_schema = prompt.response_schema(),
+              input_schema = { title = "schema fixture" },
             },
           },
           tool_choice = { type = "tool", name = "report_suggestions" },

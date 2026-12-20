@@ -2,20 +2,22 @@ local category = require("grammar_vim.category")
 
 local AUGROUP = "GrammarVim"
 
+-- Spell and message groups, not Diagnostic*: colorschemes reliably restyle these, while many leave Diagnostic* at
+-- Neovim's pure red/orange. Red flags errors, yellow wrong terms, blue improvements.
 local SPAN_LINKS = {
-  correctness = "DiagnosticUnderlineError",
-  clarity = "DiagnosticUnderlineWarn",
-  engagement = "DiagnosticUnderlineInfo",
-  delivery = "DiagnosticUnderlineHint",
-  false_friend = "SpellRare",
+  correctness = "SpellBad",
+  clarity = "SpellLocal",
+  engagement = "SpellLocal",
+  delivery = "SpellLocal",
+  false_friend = "SpellCap",
 }
 
-local SIGN_LINKS = {
-  correctness = "DiagnosticSignError",
-  clarity = "DiagnosticSignWarn",
-  engagement = "DiagnosticSignInfo",
-  delivery = "DiagnosticSignHint",
-  false_friend = "Special",
+local TEXT_LINKS = {
+  correctness = "ErrorMsg",
+  clarity = "Directory",
+  engagement = "Directory",
+  delivery = "Directory",
+  false_friend = "WarningMsg",
 }
 
 local M = {}
@@ -23,7 +25,8 @@ local M = {}
 local function set_links()
   for _, name in ipairs(category.names()) do
     vim.api.nvim_set_hl(0, category.highlight_group(name), { link = SPAN_LINKS[name], default = true })
-    vim.api.nvim_set_hl(0, category.sign_highlight_group(name), { link = SIGN_LINKS[name], default = true })
+    vim.api.nvim_set_hl(0, category.sign_highlight_group(name), { link = TEXT_LINKS[name], default = true })
+    vim.api.nvim_set_hl(0, category.virtual_text_highlight_group(name), { link = TEXT_LINKS[name], default = true })
   end
 end
 
