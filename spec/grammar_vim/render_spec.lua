@@ -534,6 +534,103 @@ describe("grammar_vim.render", function()
     end)
   end)
 
+  describe("suggestions()", function()
+    it("returns live suggestions in buffer order with their current range", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat.", "She go home." })
+      render.show(bufnr, {
+        {
+          id = "2",
+          category = "correctness",
+          range = { start_row = 1, start_col = 4, end_row = 1, end_col = 6 },
+          original = "go",
+          replacement = "goes",
+          message = "Agreement.",
+        },
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          replacement = "have",
+          message = "Agreement.",
+        },
+      }, { virtual_text = "always" })
+
+      vim.api.nvim_buf_set_lines(bufnr, 0, 0, false, { "Title" })
+      local found = render.suggestions(bufnr)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 1, start_col = 2, end_row = 1, end_col = 5 },
+          original = "has",
+          replacement = "have",
+          message = "Agreement.",
+        },
+        {
+          id = "2",
+          category = "correctness",
+          range = { start_row = 2, start_col = 4, end_row = 2, end_col = 6 },
+          original = "go",
+          replacement = "goes",
+          message = "Agreement.",
+        },
+      }, found)
+    end)
+
+    it("skips suggestions whose text was edited or deleted", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a very big cat." })
+      render.show(bufnr, {
+        {
+          id = "1",
+          category = "correctness",
+          range = { start_row = 0, start_col = 2, end_row = 0, end_col = 5 },
+          original = "has",
+          message = "Agreement.",
+        },
+        {
+          id = "2",
+          category = "clarity",
+          range = { start_row = 0, start_col = 8, end_row = 0, end_col = 12 },
+          original = "very",
+          message = "Weak intensifier.",
+        },
+        {
+          id = "3",
+          category = "engagement",
+          range = { start_row = 0, start_col = 13, end_row = 0, end_col = 16 },
+          original = "big",
+          message = "Plain word.",
+        },
+      })
+
+      vim.api.nvim_buf_set_text(bufnr, 0, 13, 0, 17, {})
+      vim.api.nvim_buf_set_text(bufnr, 0, 2, 0, 5, { "had" })
+      local ids = vim.tbl_map(function(suggestion)
+        return suggestion.id
+      end, render.suggestions(bufnr))
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ "2" }, ids)
+    end)
+
+    it("returns nothing for a buffer without marks", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+
+      local found = render.suggestions(bufnr)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({}, found)
+    end)
+  end)
+
   describe("is_stale()", function()
     it("is false while the text matches and true once it changed", function()
       local render = require("grammar_vim.render")
@@ -553,6 +650,24 @@ describe("grammar_vim.render", function()
       vim.api.nvim_buf_delete(bufnr, { force = true })
 
       assert.same({ false, true }, { before, after })
+    end)
+
+    it("is true once replacing the whole span inverted its range", function()
+      local render = require("grammar_vim.render")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat." })
+      local suggestion = {
+        id = "1",
+        category = "correctness",
+        range = { start_row = 0, start_col = 5, end_row = 0, end_col = 2 },
+        original = "has",
+        message = "Agreement.",
+      }
+
+      local stale = render.is_stale(bufnr, suggestion)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.are.equal(true, stale)
     end)
   end)
 end)

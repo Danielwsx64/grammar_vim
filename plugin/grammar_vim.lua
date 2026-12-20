@@ -28,3 +28,5 @@ vim.keymap.set("x", "<Plug>(GrammarVimCheck)", ":Grammar check<CR>", {
 })
 vim.keymap.set("n", "<Plug>(GrammarVimCancel)", "<Cmd>Grammar cancel<CR>", { desc = "Grammar: cancel the check" })
 vim.keymap.set("n", "<Plug>(GrammarVimClear)", "<Cmd>Grammar clear<CR>", { desc = "Grammar: remove all suggestions" })
+vim.keymap.set("n", "<Plug>(GrammarVimNext)", "<Cmd>Grammar next<CR>", { desc = "Grammar: next suggestion" })
+vim.keymap.set("n", "<Plug>(GrammarVimPrev)", "<Cmd>Grammar prev<CR>", { desc = "Grammar: previous suggestion" })
