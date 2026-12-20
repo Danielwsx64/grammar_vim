@@ -238,12 +238,32 @@ function M.suggestions_at(bufnr, row, col)
     :totable()
 end
 
+---Suggestions whose text still matches the buffer, with `range` read from their extmark, in buffer order.
+---@param bufnr integer
+---@return grammar_vim.Suggestion[]
+function M.suggestions(bufnr)
+  local marks = vim.api.nvim_buf_get_extmarks(bufnr, NAMESPACE, 0, -1, { details = true })
+  return vim
+    .iter(marks)
+    :map(function(mark)
+      return with_current_range(bufnr, mark)
+    end)
+    :filter(function(suggestion)
+      return not M.is_stale(bufnr, suggestion)
+    end)
+    :totable()
+end
+
 ---True when the text under the suggestion's range no longer equals the text that was checked.
 ---@param bufnr integer
 ---@param suggestion grammar_vim.Suggestion
 ---@return boolean
 function M.is_stale(bufnr, suggestion)
   local range = suggestion.range
+  -- Replacing a whole span moves its start mark past its end mark, inverting the range.
+  if is_before_position(range.end_row, range.end_col, range.start_row, range.start_col) then
+    return true
+  end
   local text = vim.api.nvim_buf_get_text(bufnr, range.start_row, range.start_col, range.end_row, range.end_col, {})
   return table.concat(text, "\n") ~= suggestion.original
 end

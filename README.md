@@ -126,7 +126,6 @@ require("grammar_vim").setup({
 | `timeout` | How long to wait for the provider, in milliseconds | `30000` |
 | `chunk_size` | Most characters sent in one request. Longer text is split between paragraphs and sent one part at a time | `6000` |
 
-`wrap` is validated now and takes effect once next/previous navigation ships.
 
 ### Providers
 
@@ -180,7 +179,7 @@ providers = {
 | `:Grammar clear`    | Remove all suggestions from the buffer               |
 | `:Grammar cancel`   | Cancel the running check                             |
 
-`check`, `cancel` and `clear` are available so far; the other subcommands are planned.
+`check`, `next`, `prev`, `cancel` and `clear` are available so far; the other subcommands are planned.
 
 ### Checking
 
@@ -193,6 +192,10 @@ Every adapter asks the model for the same structured reply, so marks look the sa
 - `anthropic` and `gemini`: cloud APIs with a key.
 - `openai`: OpenAI, or any endpoint compatible with its Chat Completions API and structured outputs (Groq, OpenRouter, LM Studio, llama.cpp server, Ollama's `/v1`). Without a key source, no `Authorization` header is sent.
 - `ollama`: a local Ollama server. No key is needed unless it sits behind an authenticating proxy (then set `api_key_env` or `api_key_cmd`). Pull the model first (`ollama pull <model>`); if the server isn't running, the error asks whether `ollama serve` is up. Local models are slower, so raise `timeout` if checks time out. Ollama's default context window is small and it silently drops the start of longer prompts, so set `num_ctx` for long buffers, or lower `chunk_size`.
+
+### Navigating
+
+`:Grammar next` and `:Grammar prev` move the cursor to the start of the next or previous suggestion in buffer order, following each mark as you edit around it. Suggestions whose text you changed are skipped. With `wrap = true` (the default) they wrap around at the ends of the buffer; with `wrap = false` the cursor stays put and a message says there are no more suggestions. When the buffer has no suggestions left, a message says so instead of jumping.
 
 ### Keymaps
 

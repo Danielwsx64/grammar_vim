@@ -30,6 +30,16 @@ local SUBCOMMANDS = {
       require("grammar_vim").clear()
     end,
   },
+  next = {
+    impl = function()
+      require("grammar_vim").next()
+    end,
+  },
+  prev = {
+    impl = function()
+      require("grammar_vim").prev()
+    end,
+  },
 }
 
 local M = {}

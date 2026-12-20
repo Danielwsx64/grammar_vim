@@ -74,6 +74,16 @@ function M.clear(bufnr)
   end
 end
 
+---Moves the cursor to the start of the next suggestion in the current buffer.
+function M.next()
+  require("grammar_vim.navigate").jump("next")
+end
+
+---Moves the cursor to the start of the previous suggestion in the current buffer.
+function M.prev()
+  require("grammar_vim.navigate").jump("prev")
+end
+
 ---Progress of the check running on the buffer, for a statusline: empty when idle. Redraw on `User GrammarVimStatus`.
 ---@param bufnr integer|nil Defaults to the current buffer
 ---@return string
