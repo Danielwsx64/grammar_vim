@@ -1,5 +1,5 @@
 *grammar_vim.txt*
-                           For Neovim >= 0.11    Last change: 2026 December 20
+                           For Neovim >= 0.11    Last change: 2026 December 21
 
 ==============================================================================
 Table of Contents                              *grammar_vim-table-of-contents*
@@ -124,6 +124,7 @@ provider you didn’t choose. `:checkhealth grammar_vim` shows the same error.
         ollama = {
           model = "llama3.1",
           base_url = "http://localhost:11434",
+          temperature = 0,
         },
         -- Any endpoint compatible with one of the built-in adapters
         groq = {
@@ -140,7 +141,7 @@ provider you didn’t choose. `:checkhealth grammar_vim` shows the same error.
       style = "natural",
 
       language = "en-US",
-      categories = { "correctness", "clarity", "engagement", "delivery", "false_friend" },
+      categories = { "correctness", "clarity", "engagement", "delivery", "false_friend", "fluency" },
       filetypes = {},
       virtual_text = "cursor",
       wrap = true,
@@ -172,8 +173,12 @@ provider you didn’t choose. `:checkhealth grammar_vim` shows the same error.
   categories              Suggestion categories to ask   All
                           for and show: correctness,
                           clarity, engagement, delivery,
-                          false_friend. Must not be
-                          empty
+                          false_friend, fluency (correct
+                          but non-native phrasing,
+                          rewritten the way a native
+                          speaker would say it; may
+                          cover a whole sentence). Must
+                          not be empty
 
   filetypes               Filetypes allowed to be        {}
                           checked (empty means any
@@ -222,6 +227,15 @@ Each entry in `providers` accepts:
   num_ctx                             Context window in tokens, sent to
                                       ollama only. Unset uses the
                                       server’s default
+
+  temperature                         Sampling temperature, 0 to 2; lower
+                                      gives more repeatable results.
+                                      Unset uses the provider’s default.
+                                      Defaults to 0 for ollama, which
+                                      then always sends a temperature;
+                                      unset elsewhere because some newer
+                                      models (such as Claude Sonnet 5.5)
+                                      reject non-default values
 
   api_version                         API version sent to the provider
                                       (letters, digits, ., -, _).
@@ -302,19 +316,20 @@ range stay in place. When `filetypes` is not empty, a buffer whose filetype is
 not listed is refused and nothing is sent. When the reply arrives, each flagged
 span is underlined with its category’s highlight and each affected line gets
 a `●` sign, coloured by the most important category on that line
-(correctness, clarity, engagement, delivery, then false friend). Each
-suggestion targets one word, phrase or sentence, never the whole text. With
-`virtual_text = "cursor"` (the default), resting the cursor on a marked word in
-normal mode shows `Category: fix — explanation` (`Category: (delete) —
-explanation` when the fix removes the text, or `Category: explanation` when
-there is no direct fix) at the end of the line; it hides when the cursor leaves
-the word, when you edit the word, or in insert mode. With `"always"`, every
-marked line shows this for all its suggestions, from left to right. The text is
-virtual text on the buffer, so another window showing the same buffer shows it
-too. Only the `categories` you enabled are asked for and shown. Running the
-check again stops a check still running on that buffer and replaces the
-previous marks. When nothing is flagged, you get a message saying the text
-looks clean.
+(correctness, clarity, engagement, delivery, false friend, then fluency). Each
+suggestion targets one word, phrase or sentence, never the whole text; a
+fluency rewrite may cover a whole sentence and overlap smaller suggestions
+inside it. With `virtual_text = "cursor"` (the default), resting the cursor on
+a marked word in normal mode shows `Category: fix — explanation` (`Category:
+(delete) — explanation` when the fix removes the text, or `Category:
+explanation` when there is no direct fix) at the end of the line; it hides when
+the cursor leaves the word, when you edit the word, or in insert mode. With
+`"always"`, every marked line shows this for all its suggestions, from left to
+right. The text is virtual text on the buffer, so another window showing the
+same buffer shows it too. Only the `categories` you enabled are asked for and
+shown. Running the check again stops a check still running on that buffer and
+replaces the previous marks. When nothing is flagged, you get a message saying
+the text looks clean.
 
 A message names the provider when a check starts, and the statusline can show
 its progress. Text longer than `chunk_size` characters is split between
@@ -439,30 +454,34 @@ Every group is defined with `default = true`, so your colorscheme or your own
 `:highlight` definitions win. The virtual-text groups also colour the category
 label in the preview float.
 
-  --------------------------------------------------------------------------------------------------------------------
-  Category       Span group              Sign group                  Virtual-text group                 Default link
-                                                                                                        (span / sign
-                                                                                                        and text)
-  -------------- ----------------------- --------------------------- ---------------------------------- --------------
-  Correctness    GrammarVimCorrectness   GrammarVimSignCorrectness   GrammarVimVirtualTextCorrectness   SpellBad /
-                                                                                                        ErrorMsg (red)
+  ------------------------------------------------------------------------------------------------------------------------
+  Category           Span group              Sign group                  Virtual-text group                 Default link
+                                                                                                            (span / sign
+                                                                                                            and text)
+  ------------------ ----------------------- --------------------------- ---------------------------------- --------------
+  Correctness        GrammarVimCorrectness   GrammarVimSignCorrectness   GrammarVimVirtualTextCorrectness   SpellBad /
+                                                                                                            ErrorMsg (red)
 
-  Clarity        GrammarVimClarity       GrammarVimSignClarity       GrammarVimVirtualTextClarity       SpellLocal /
-                                                                                                        Directory
-                                                                                                        (blue)
+  Clarity            GrammarVimClarity       GrammarVimSignClarity       GrammarVimVirtualTextClarity       SpellLocal /
+                                                                                                            Directory
+                                                                                                            (blue)
 
-  Engagement     GrammarVimEngagement    GrammarVimSignEngagement    GrammarVimVirtualTextEngagement    SpellLocal /
-                                                                                                        Directory
-                                                                                                        (blue)
+  Engagement         GrammarVimEngagement    GrammarVimSignEngagement    GrammarVimVirtualTextEngagement    SpellLocal /
+                                                                                                            Directory
+                                                                                                            (blue)
 
-  Delivery       GrammarVimDelivery      GrammarVimSignDelivery      GrammarVimVirtualTextDelivery      SpellLocal /
-                                                                                                        Directory
-                                                                                                        (blue)
+  Delivery           GrammarVimDelivery      GrammarVimSignDelivery      GrammarVimVirtualTextDelivery      SpellLocal /
+                                                                                                            Directory
+                                                                                                            (blue)
 
-  False friend / GrammarVimFalseFriend   GrammarVimSignFalseFriend   GrammarVimVirtualTextFalseFriend   SpellCap /
-  literal                                                                                               WarningMsg
-  translation                                                                                           (yellow)
-  --------------------------------------------------------------------------------------------------------------------
+  False friend /     GrammarVimFalseFriend   GrammarVimSignFalseFriend   GrammarVimVirtualTextFalseFriend   SpellCap /
+  literal                                                                                                   WarningMsg
+  translation                                                                                               (yellow)
+
+  Fluency            GrammarVimFluency       GrammarVimSignFluency       GrammarVimVirtualTextFluency       SpellLocal /
+  (native-sounding                                                                                          Directory
+  rewrite)                                                                                                  (blue)
+  ------------------------------------------------------------------------------------------------------------------------
 The defaults link to spell and message groups, which colorschemes restyle in
 their own tones: red for errors, yellow for wrong terms, blue for improvements.
 The colour names are what most themes use.
