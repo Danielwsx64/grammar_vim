@@ -2,6 +2,7 @@ local anchor = require("grammar_vim.anchor")
 local api_key = require("grammar_vim.api_key")
 local chunk = require("grammar_vim.chunk")
 local cursor_hint = require("grammar_vim.cursor_hint")
+local cursor_preview = require("grammar_vim.cursor_preview")
 local filetype_filter = require("grammar_vim.filetype_filter")
 local findings = require("grammar_vim.findings")
 local http = require("grammar_vim.http")
@@ -47,6 +48,15 @@ local function follow_cursor(run)
   end
   cursor_hint.enable(run.bufnr)
   cursor_hint.refresh(run.bufnr)
+end
+
+---@param run grammar_vim.CheckRun
+local function follow_cursor_preview(run)
+  if run.config.preview ~= "cursor" then
+    cursor_preview.disable(run.bufnr)
+    return
+  end
+  cursor_preview.enable(run.bufnr)
 end
 
 ---@param run grammar_vim.CheckRun
@@ -96,6 +106,7 @@ local function show_response(run, response)
   clear_before_first_chunk(run)
   run.shown = run.shown + render.add(run.bufnr, suggestions, { virtual_text = run.config.virtual_text })
   follow_cursor(run)
+  follow_cursor_preview(run)
   if run.chunk_index == #run.chunks then
     finish(run, nil, run.shown)
     return
@@ -254,6 +265,7 @@ function M.clear(bufnr)
   end
   M.cancel(bufnr)
   cursor_hint.disable(bufnr)
+  cursor_preview.disable(bufnr)
   render.clear(bufnr)
   return true
 end

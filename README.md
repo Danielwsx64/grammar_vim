@@ -108,6 +108,7 @@ require("grammar_vim").setup({
   categories = { "correctness", "clarity", "engagement", "delivery", "false_friend", "fluency" },
   filetypes = {},
   virtual_text = "cursor",
+  preview = false,
   wrap = true,
   timeout = 30000,
   chunk_size = 6000,
@@ -124,6 +125,7 @@ require("grammar_vim").setup({
 | `categories` | Suggestion categories to ask for and show: `correctness`, `clarity`, `engagement`, `delivery`, `false_friend`, `fluency` (correct but non-native phrasing, rewritten the way a native speaker would say it; may cover a whole sentence). Must not be empty | All |
 | `filetypes` | Filetypes allowed to be checked (empty means any buffer) | `{}` |
 | `virtual_text` | Where to show `Category: fix — explanation`: `"cursor"` for the suggestion under the cursor, `"always"` for every suggestion on each marked line, `false` for nowhere | `"cursor"` |
+| `preview` | When the `:Grammar preview` float opens on its own: `"cursor"` when the cursor rests on a marked word in normal mode (after `'updatetime'` milliseconds), `false` for only on demand | `false` |
 | `wrap` | Whether next/previous wraps around at the ends of the buffer | `true` |
 | `timeout` | How long to wait for the provider, in milliseconds | `30000` |
 | `chunk_size` | Most characters sent in one request. Longer text is split between paragraphs and sent one part at a time | `6000` |
@@ -203,7 +205,7 @@ Every adapter asks the model for the same structured reply, so marks look the sa
 
 ### Previewing
 
-`:Grammar preview` opens a small float below the cursor for the suggestion under it, showing its category, the original text (`Before`), the proposed text (`After`: the fix, `(delete)` when it removes the text, or `(no direct fix)`) and the reason. When several suggestions overlap there, each gets its own block, ordered by column. The float never opens on its own and closes as soon as the cursor moves, insert mode starts or you leave the buffer. It uses your `'winborder'`, or a rounded border when that is empty. With no suggestion under the cursor, or only one whose text you changed, a message says so instead.
+`:Grammar preview` opens a small float below the cursor for the suggestion under it, showing its category, the original text (`Before`), the proposed text (`After`: the fix, `(delete)` when it removes the text, or `(no direct fix)`) and the reason. When several suggestions overlap there, each gets its own block, ordered by column. With `preview = "cursor"` it also opens on its own when the cursor rests on a marked word in normal mode; `'updatetime'` sets how long the cursor must rest. The float closes as soon as the cursor moves, insert mode starts or you leave the buffer. It uses your `'winborder'`, or a rounded border when that is empty. With no suggestion under the cursor, or only one whose text you changed, a message says so instead.
 
 ### Applying and dismissing
 

@@ -39,6 +39,7 @@ local function expected_defaults()
     categories = vim.deepcopy(CATEGORIES),
     filetypes = {},
     virtual_text = "cursor",
+    preview = false,
     wrap = true,
     timeout = 30000,
     chunk_size = 6000,
@@ -188,6 +189,21 @@ describe("grammar_vim.config", function()
         label = "rejects an unknown virtual_text mode",
         setup_opts = { virtual_text = "yes" },
         message = 'virtual_text must be "cursor", "always" or false',
+      },
+      {
+        label = "rejects preview = true",
+        setup_opts = { preview = true },
+        message = 'preview must be "cursor" or false',
+      },
+      {
+        label = "rejects preview = always",
+        setup_opts = { preview = "always" },
+        message = 'preview must be "cursor" or false',
+      },
+      {
+        label = "rejects an unknown preview mode",
+        setup_opts = { preview = "yes" },
+        message = 'preview must be "cursor" or false',
       },
       {
         label = "rejects a non-positive timeout",
@@ -362,6 +378,16 @@ describe("grammar_vim.config", function()
       end, { "cursor", "always", false })
 
       assert.same({ "cursor", "always", false }, modes)
+    end)
+
+    it("accepts every preview mode", function()
+      local config = require("grammar_vim.config")
+
+      local modes = vim.tbl_map(function(mode)
+        return (config.resolve(nil, { preview = mode }) or {}).preview
+      end, { "cursor", false })
+
+      assert.same({ "cursor", false }, modes)
     end)
 
     it("rejects a literal api_key without echoing it", function()

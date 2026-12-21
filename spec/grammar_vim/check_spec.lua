@@ -931,6 +931,57 @@ describe("grammar_vim.check", function()
     end)
   end)
 
+  describe("start() with preview", function()
+    it("opens the preview on cursor rest when preview is cursor", function()
+      vim.system = function(_command, _opts, on_exit)
+        on_exit({ code = 0, signal = 0, stdout = ANTHROPIC_REPLY, stderr = "" })
+        return {}
+      end
+      local check = require("grammar_vim.check")
+      local cursor_preview = require("grammar_vim.cursor_preview")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      require("grammar_vim").setup({ preview = "cursor" })
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat.", "It is very big." })
+      local outcome
+
+      check.start(bufnr, require("grammar_vim.config").get(), nil, function(...)
+        outcome = { ... }
+      end)
+      vim.wait(1000, function()
+        return outcome ~= nil
+      end)
+      local enabled = cursor_preview.is_enabled(bufnr)
+      check.clear(bufnr)
+      local enabled_after_clear = cursor_preview.is_enabled(bufnr)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ { nil, 2 }, true, false }, { outcome, enabled, enabled_after_clear })
+    end)
+
+    it("leaves the preview on demand by default", function()
+      vim.system = function(_command, _opts, on_exit)
+        on_exit({ code = 0, signal = 0, stdout = ANTHROPIC_REPLY, stderr = "" })
+        return {}
+      end
+      local check = require("grammar_vim.check")
+      local cursor_preview = require("grammar_vim.cursor_preview")
+      local bufnr = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "I has a cat.", "It is very big." })
+      local outcome
+
+      check.start(bufnr, require("grammar_vim.config").get(), nil, function(...)
+        outcome = { ... }
+      end)
+      vim.wait(1000, function()
+        return outcome ~= nil
+      end)
+      local enabled = cursor_preview.is_enabled(bufnr)
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+
+      assert.same({ { nil, 2 }, false }, { outcome, enabled })
+    end)
+  end)
+
   describe("clear()", function()
     it("removes every mark and stops the running check", function()
       local pending_exit

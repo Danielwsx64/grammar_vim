@@ -11,6 +11,7 @@ local OPTION_TYPES = {
   categories = "table",
   filetypes = "table",
   virtual_text = { "string", "boolean" },
+  preview = { "string", "boolean" },
   wrap = "boolean",
   timeout = "number",
   chunk_size = "number",
@@ -31,9 +32,13 @@ local REQUIRED_PROVIDER_FIELDS = { "adapter", "model", "base_url" }
 
 local VIRTUAL_TEXT_MODES = { cursor = true, always = true }
 
+local PREVIEW_MODES = { cursor = true }
+
 local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 
 ---@alias grammar_vim.VirtualTextMode "cursor"|"always"|false
+
+---@alias grammar_vim.PreviewMode "cursor"|false
 
 ---@alias grammar_vim.Adapter "anthropic"|"gemini"|"openai"|"ollama"
 
@@ -66,6 +71,7 @@ local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 ---@field categories? grammar_vim.Category[]
 ---@field filetypes? string[]
 ---@field virtual_text? grammar_vim.VirtualTextMode Where each suggestion's category, fix and explanation are shown
+---@field preview? grammar_vim.PreviewMode When the preview float opens without `:Grammar preview`
 ---@field wrap? boolean
 ---@field timeout? integer Milliseconds
 ---@field chunk_size? integer Most characters sent per request; longer text is split at paragraphs
@@ -79,6 +85,7 @@ local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 ---@field categories grammar_vim.Category[]
 ---@field filetypes string[]
 ---@field virtual_text grammar_vim.VirtualTextMode
+---@field preview grammar_vim.PreviewMode
 ---@field wrap boolean
 ---@field timeout integer
 ---@field chunk_size integer
@@ -130,6 +137,7 @@ local function default_config()
     categories = category.names(),
     filetypes = {},
     virtual_text = "cursor",
+    preview = false,
     wrap = true,
     timeout = 30000,
     chunk_size = 6000,
@@ -202,6 +210,15 @@ local function check_virtual_text(value)
     return true
   end
   return nil, 'virtual_text must be "cursor", "always" or false'
+end
+
+---@param value string|boolean
+---@return true|nil, string|nil
+local function check_preview(value)
+  if value == false or PREVIEW_MODES[value] then
+    return true
+  end
+  return nil, 'preview must be "cursor" or false'
 end
 
 ---@param name string
@@ -377,6 +394,7 @@ local OPTION_CHECKS = {
   timeout = positive_integer_check("timeout", "milliseconds"),
   chunk_size = positive_integer_check("chunk_size", "characters"),
   virtual_text = check_virtual_text,
+  preview = check_preview,
 }
 
 ---@param name string
