@@ -144,6 +144,7 @@ provider you didn’t choose. `:checkhealth grammar_vim` shows the same error.
       categories = { "correctness", "clarity", "engagement", "delivery", "false_friend", "fluency" },
       filetypes = {},
       virtual_text = "cursor",
+      preview = false,
       wrap = true,
       timeout = 30000,
       chunk_size = 6000,
@@ -190,6 +191,14 @@ provider you didn’t choose. `:checkhealth grammar_vim` shows the same error.
                           under the cursor, "always" for
                           every suggestion on each
                           marked line, false for nowhere
+
+  preview                 When the :Grammar preview      false
+                          float opens on its own:
+                          "cursor" when the cursor rests
+                          on a marked word in normal
+                          mode (after 'updatetime'
+                          milliseconds), false for only
+                          on demand
 
   wrap                    Whether next/previous wraps    true
                           around at the ends of the
@@ -366,10 +375,12 @@ PREVIEWING ~
 under it, showing its category, the original text (`Before`), the proposed text
 (`After`: the fix, `(delete)` when it removes the text, or `(no direct fix)`)
 and the reason. When several suggestions overlap there, each gets its own
-block, ordered by column. The float never opens on its own and closes as soon
-as the cursor moves, insert mode starts or you leave the buffer. It uses your
-`'winborder'`, or a rounded border when that is empty. With no suggestion under
-the cursor, or only one whose text you changed, a message says so instead.
+block, ordered by column. With `preview = "cursor"` it also opens on its own
+when the cursor rests on a marked word in normal mode; `'updatetime'` sets how
+long the cursor must rest. The float closes as soon as the cursor moves, insert
+mode starts or you leave the buffer. It uses your `'winborder'`, or a rounded
+border when that is empty. With no suggestion under the cursor, or only one
+whose text you changed, a message says so instead.
 
 
 APPLYING AND DISMISSING ~
