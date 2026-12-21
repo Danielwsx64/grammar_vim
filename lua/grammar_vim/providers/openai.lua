@@ -43,6 +43,7 @@ function M.build_request(request_prompt, provider_config, api_key)
     headers = request_headers(api_key),
     body = vim.json.encode({
       model = provider_config.model,
+      temperature = provider_config.temperature,
       messages = {
         { role = "system", content = request_prompt.system },
         { role = "user", content = request_prompt.user },

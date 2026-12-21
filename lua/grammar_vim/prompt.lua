@@ -1,13 +1,17 @@
 local category = require("grammar_vim.category")
 local findings = require("grammar_vim.findings")
 
-local VERSION = 3
+local VERSION = 4
 
 local SYSTEM_TEMPLATE = [[
 You are a writing assistant reviewing English prose written by a person who may be a non-native speaker.
 Write every suggestion for %s.
 
 Writing style the author wants: %s
+
+Read the whole text sentence by sentence and report every problem in this one reply: reviewing the same text again
+must find nothing new. Report a change only when a careful native-speaker editor would make it for the requested
+style; never report an alternative that is merely different and equally good.
 
 Report each problem as its own small suggestion: one problem per suggestion, never two problems merged into one.
 Each suggestion targets one word, phrase, expression or at most one sentence on a single line, and its original is the
@@ -17,7 +21,7 @@ voice.
 Categories:
 %s
 Report only problems in these categories.
-
+%s
 The text is given with numbered lines in the form "<line>| <text>". For every suggestion report:
 - line: the line number the fragment is on
 - original: the exact fragment copied character for character from that line, without the line number prefix
@@ -36,7 +40,17 @@ local CATEGORY_DESCRIPTIONS = {
   delivery = "tone, formality and politeness for the requested style",
   false_friend = "words or expressions that look right but mean something else in English, or that are translated "
     .. "word for word and lose the intended meaning",
+  fluency = "phrasing that is correct but does not sound like a fluent native speaker; rewrite it the way a native "
+    .. "speaker would say it",
 }
+
+-- Native-sounding rewrites usually touch several words at once, which the one-problem rule above would forbid.
+local FLUENCY_RULE = [[
+A fluency suggestion is the exception to the one-problem rule: it may cover a whole sentence on one line and combine
+several small changes into one natural rewrite that already includes the fixes for every other problem in it. Still
+report each correctness, clarity, engagement, delivery or false friend problem inside that sentence as its own
+suggestion.
+]]
 
 ---@class grammar_vim.PromptInput
 ---@field lines string[] Text to check, one entry per line
@@ -61,6 +75,15 @@ local function number_lines(lines)
     numbered[index] = index .. "| " .. line
   end
   return table.concat(numbered, "\n")
+end
+
+---@param names grammar_vim.Category[]
+---@return string
+local function fluency_rule(names)
+  if not vim.list_contains(names, "fluency") then
+    return ""
+  end
+  return "\n" .. FLUENCY_RULE
 end
 
 ---@param names grammar_vim.Category[]
@@ -111,6 +134,7 @@ function M.build(input)
       input.language,
       input.style_instruction,
       describe_categories(names),
+      fluency_rule(names),
       table.concat(names, ", ")
     ),
     user = "Review this text:\n\n" .. number_lines(input.lines),

@@ -36,6 +36,18 @@ describe("grammar_vim.providers.ollama", function()
       assert.same({ num_ctx = 16384 }, vim.json.decode(request.body).options)
     end)
 
+    it("sends the temperature as an option", function()
+      local ollama = require("grammar_vim.providers.ollama")
+
+      local request = ollama.build_request(
+        { system = "s", user = "u" },
+        { adapter = "ollama", model = "m", base_url = "http://localhost:11434", num_ctx = 8192, temperature = 0 },
+        nil
+      )
+
+      assert.same({ num_ctx = 8192, temperature = 0 }, vim.json.decode(request.body).options)
+    end)
+
     it("sends a key only when one is configured", function()
       local ollama = require("grammar_vim.providers.ollama")
 

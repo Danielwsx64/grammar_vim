@@ -38,6 +38,23 @@ describe("grammar_vim.providers.anthropic", function()
       }, vim.tbl_extend("force", request, { body = vim.json.decode(request.body) }))
     end)
 
+    it("sends the temperature only when configured", function()
+      local anthropic = require("grammar_vim.providers.anthropic")
+      local provider_config = { adapter = "anthropic", model = "m", base_url = "https://api.anthropic.com" }
+
+      local default_request = anthropic.build_request({ system = "s", user = "u", schema = {} }, provider_config, "k")
+      local tuned_request = anthropic.build_request(
+        { system = "s", user = "u", schema = {} },
+        vim.tbl_extend("force", provider_config, { temperature = 0.2 }),
+        "k"
+      )
+
+      assert.same({ nil, 0.2 }, {
+        vim.json.decode(default_request.body).temperature,
+        vim.json.decode(tuned_request.body).temperature,
+      })
+    end)
+
     it("sends the configured api_version", function()
       local anthropic = require("grammar_vim.providers.anthropic")
 

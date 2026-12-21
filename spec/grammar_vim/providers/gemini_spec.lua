@@ -28,6 +28,24 @@ describe("grammar_vim.providers.gemini", function()
       }, vim.tbl_extend("force", request, { body = vim.json.decode(request.body) }))
     end)
 
+    it("sends the temperature only when configured", function()
+      local gemini = require("grammar_vim.providers.gemini")
+      local provider_config =
+        { adapter = "gemini", model = "m", base_url = "https://generativelanguage.googleapis.com" }
+
+      local default_request = gemini.build_request({ system = "s", user = "u", schema = {} }, provider_config, "k")
+      local tuned_request = gemini.build_request(
+        { system = "s", user = "u", schema = {} },
+        vim.tbl_extend("force", provider_config, { temperature = 0.2 }),
+        "k"
+      )
+
+      assert.same({ nil, 0.2 }, {
+        vim.json.decode(default_request.body).generationConfig.temperature,
+        vim.json.decode(tuned_request.body).generationConfig.temperature,
+      })
+    end)
+
     it("puts the configured api_version in the path", function()
       local gemini = require("grammar_vim.providers.gemini")
 

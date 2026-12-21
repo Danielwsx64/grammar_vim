@@ -3,7 +3,7 @@ describe("grammar_vim.category", function()
     it("lists every category from the highest priority", function()
       local category = require("grammar_vim.category")
 
-      assert.same({ "correctness", "clarity", "engagement", "delivery", "false_friend" }, category.names())
+      assert.same({ "correctness", "clarity", "engagement", "delivery", "false_friend", "fluency" }, category.names())
     end)
 
     it("returns a copy the caller can change", function()
@@ -11,7 +11,7 @@ describe("grammar_vim.category", function()
 
       table.remove(category.names())
 
-      assert.are.equal(5, #category.names())
+      assert.are.equal(6, #category.names())
     end)
   end)
 
@@ -50,7 +50,7 @@ describe("grammar_vim.category", function()
     it("ranks categories in list order", function()
       local category = require("grammar_vim.category")
 
-      assert.same({ 1, 2, 3, 4, 5 }, vim.tbl_map(category.priority, category.names()))
+      assert.same({ 1, 2, 3, 4, 5, 6 }, vim.tbl_map(category.priority, category.names()))
     end)
   end)
 
@@ -64,6 +64,7 @@ describe("grammar_vim.category", function()
         "GrammarVimEngagement",
         "GrammarVimDelivery",
         "GrammarVimFalseFriend",
+        "GrammarVimFluency",
       }, vim.tbl_map(category.highlight_group, category.names()))
     end)
   end)
@@ -78,6 +79,7 @@ describe("grammar_vim.category", function()
         "GrammarVimSignEngagement",
         "GrammarVimSignDelivery",
         "GrammarVimSignFalseFriend",
+        "GrammarVimSignFluency",
       }, vim.tbl_map(category.sign_highlight_group, category.names()))
     end)
   end)
@@ -92,6 +94,7 @@ describe("grammar_vim.category", function()
         "GrammarVimVirtualTextEngagement",
         "GrammarVimVirtualTextDelivery",
         "GrammarVimVirtualTextFalseFriend",
+        "GrammarVimVirtualTextFluency",
       }, vim.tbl_map(category.virtual_text_highlight_group, category.names()))
     end)
   end)
@@ -101,7 +104,7 @@ describe("grammar_vim.category", function()
       local category = require("grammar_vim.category")
 
       assert.same(
-        { "Correctness", "Clarity", "Engagement", "Delivery", "False friend" },
+        { "Correctness", "Clarity", "Engagement", "Delivery", "False friend", "Fluency" },
         vim.tbl_map(category.label, category.names())
       )
     end)

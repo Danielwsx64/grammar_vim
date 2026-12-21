@@ -22,6 +22,7 @@ local PROVIDER_FIELD_TYPES = {
   base_url = "string",
   api_version = "string",
   num_ctx = "number",
+  temperature = "number",
   api_key_env = { "string", "boolean" },
   api_key_cmd = "table",
 }
@@ -42,6 +43,7 @@ local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 ---@field base_url? string
 ---@field api_version? string API version sent to the provider; each adapter has a default
 ---@field num_ctx? integer Context window in tokens (ollama only)
+---@field temperature? number Sampling temperature; unset keeps the provider default, which some models require
 ---@field api_key_env? string|false Environment variable holding the key; `false` disables it
 ---@field api_key_cmd? string[] Command whose stdout is the key; wins over `api_key_env`
 
@@ -51,6 +53,7 @@ local LOCAL_HOSTS = { localhost = true, ["127.0.0.1"] = true, ["[::1]"] = true }
 ---@field base_url string
 ---@field api_version? string
 ---@field num_ctx? integer
+---@field temperature? number
 ---@field api_key_env? string|false
 ---@field api_key_cmd? string[]
 
@@ -114,6 +117,7 @@ local function default_config()
         adapter = "ollama",
         model = "llama3.1",
         base_url = "http://localhost:11434",
+        temperature = 0,
       },
     },
     styles = {
@@ -280,6 +284,12 @@ local PROVIDER_FIELD_CHECKS = {
       return true
     end
     return nil, prefix .. ".num_ctx must be a positive integer"
+  end,
+  temperature = function(prefix, value)
+    if value >= 0 and value <= 2 then
+      return true
+    end
+    return nil, prefix .. ".temperature must be between 0 and 2"
   end,
   api_key_env = function(prefix, value)
     if value == true then

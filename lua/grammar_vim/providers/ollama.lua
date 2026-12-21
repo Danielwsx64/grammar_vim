@@ -12,14 +12,16 @@ local function request_headers(api_key)
   return headers
 end
 
--- Ollama silently drops the start of a prompt longer than its context window, which holds the instructions.
+-- num_ctx matters because Ollama silently drops the start of a prompt longer than its context window, which holds
+-- the instructions.
 ---@param provider_config grammar_vim.InternalProviderConfig
 ---@return table|nil
 local function request_options(provider_config)
-  if not provider_config.num_ctx then
+  local options = { num_ctx = provider_config.num_ctx, temperature = provider_config.temperature }
+  if vim.tbl_isempty(options) then
     return nil
   end
-  return { num_ctx = provider_config.num_ctx }
+  return options
 end
 
 ---@param request_prompt grammar_vim.Prompt

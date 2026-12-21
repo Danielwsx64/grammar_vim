@@ -1,4 +1,4 @@
-local CATEGORIES = { "correctness", "clarity", "engagement", "delivery", "false_friend" }
+local CATEGORIES = { "correctness", "clarity", "engagement", "delivery", "false_friend", "fluency" }
 
 local function expected_defaults()
   return {
@@ -26,6 +26,7 @@ local function expected_defaults()
         adapter = "ollama",
         model = "llama3.1",
         base_url = "http://localhost:11434",
+        temperature = 0,
       },
     },
     styles = {
@@ -206,7 +207,7 @@ describe("grammar_vim.config", function()
       {
         label = "rejects an unknown category",
         setup_opts = { categories = { "clarity", "spelling" } },
-        message = "categories: unknown category spelling (valid: correctness, clarity, engagement, delivery, false_friend)",
+        message = "categories: unknown category spelling (valid: correctness, clarity, engagement, delivery, false_friend, fluency)",
       },
       {
         label = "rejects an empty categories list",
@@ -242,6 +243,16 @@ describe("grammar_vim.config", function()
         label = "rejects a num_ctx that is not a positive integer",
         setup_opts = { providers = { ollama = { num_ctx = 0 } } },
         message = "providers.ollama.num_ctx must be a positive integer",
+      },
+      {
+        label = "rejects a temperature outside 0 to 2",
+        setup_opts = { providers = { anthropic = { temperature = 3 } } },
+        message = "providers.anthropic.temperature must be between 0 and 2",
+      },
+      {
+        label = "rejects a temperature that is not a number",
+        setup_opts = { providers = { anthropic = { temperature = "low" } } },
+        message = "providers.anthropic.temperature: expected number, got string",
       },
       {
         label = "rejects a model that would change the endpoint",

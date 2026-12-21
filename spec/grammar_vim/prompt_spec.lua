@@ -42,6 +42,44 @@ describe("grammar_vim.prompt", function()
       })
     end)
 
+    it("asks for every problem in one pass against a fixed bar", function()
+      local prompt = require("grammar_vim.prompt")
+
+      local built = prompt.build({
+        lines = { "text" },
+        language = "en-US",
+        style_instruction = "Plain.",
+        categories = { "correctness" },
+      })
+
+      assert.same({ true, true }, {
+        built.system:find("reviewing the same text again\nmust find nothing new", 1, true) ~= nil,
+        built.system:find("never report an alternative that is merely different and equally good", 1, true) ~= nil,
+      })
+    end)
+
+    it("allows whole-sentence rewrites only when fluency is enabled", function()
+      local prompt = require("grammar_vim.prompt")
+      local input = { lines = { "text" }, language = "en-US", style_instruction = "Plain." }
+
+      local with_fluency = prompt.build(vim.tbl_extend("force", input, { categories = { "fluency", "correctness" } }))
+      local without_fluency = prompt.build(vim.tbl_extend("force", input, { categories = { "correctness" } }))
+
+      assert.same({
+        "- correctness: spelling, grammar and punctuation mistakes\n"
+          .. "- fluency: phrasing that is correct but does not sound like a fluent native speaker; rewrite it the way "
+          .. "a native speaker would say it",
+        true,
+        false,
+        "Report only problems in these categories.\n\nThe text is given",
+      }, {
+        with_fluency.system:match("Categories:\n(.-)\nReport only problems in these categories%."),
+        with_fluency.system:find("A fluency suggestion is the exception to the one-problem rule", 1, true) ~= nil,
+        without_fluency.system:find("A fluency suggestion", 1, true) ~= nil,
+        without_fluency.system:match("Report only problems in these categories%.\n\nThe text is given"),
+      })
+    end)
+
     it("explains the three fix kinds", function()
       local prompt = require("grammar_vim.prompt")
 

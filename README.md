@@ -88,6 +88,7 @@ require("grammar_vim").setup({
     ollama = {
       model = "llama3.1",
       base_url = "http://localhost:11434",
+      temperature = 0,
     },
     -- Any endpoint compatible with one of the built-in adapters
     groq = {
@@ -104,7 +105,7 @@ require("grammar_vim").setup({
   style = "natural",
 
   language = "en-US",
-  categories = { "correctness", "clarity", "engagement", "delivery", "false_friend" },
+  categories = { "correctness", "clarity", "engagement", "delivery", "false_friend", "fluency" },
   filetypes = {},
   virtual_text = "cursor",
   wrap = true,
@@ -120,7 +121,7 @@ require("grammar_vim").setup({
 | `styles` | Named writing-style instructions (audience, formality, domain). Merged with the presets | `professional`, `natural`, `technical` |
 | `style` | Name of the active entry in `styles` | `"natural"` |
 | `language` | English variant suggestions should follow | `"en-US"` |
-| `categories` | Suggestion categories to ask for and show: `correctness`, `clarity`, `engagement`, `delivery`, `false_friend`. Must not be empty | All |
+| `categories` | Suggestion categories to ask for and show: `correctness`, `clarity`, `engagement`, `delivery`, `false_friend`, `fluency` (correct but non-native phrasing, rewritten the way a native speaker would say it; may cover a whole sentence). Must not be empty | All |
 | `filetypes` | Filetypes allowed to be checked (empty means any buffer) | `{}` |
 | `virtual_text` | Where to show `Category: fix — explanation`: `"cursor"` for the suggestion under the cursor, `"always"` for every suggestion on each marked line, `false` for nowhere | `"cursor"` |
 | `wrap` | Whether next/previous wraps around at the ends of the buffer | `true` |
@@ -138,6 +139,7 @@ Each entry in `providers` accepts:
 | `model` | Model name (letters, digits, `.`, `-`, `_`, `:` and `/`) |
 | `base_url` | API endpoint. Must use `https://`; `http://` is allowed only for `localhost`, `127.0.0.1` and `[::1]` |
 | `num_ctx` | Context window in tokens, sent to `ollama` only. Unset uses the server's default |
+| `temperature` | Sampling temperature, 0 to 2; lower gives more repeatable results. Unset uses the provider's default. Defaults to `0` for `ollama`, which then always sends a temperature; unset elsewhere because some newer models (such as Claude Sonnet 5.5) reject non-default values |
 | `api_version` | API version sent to the provider (letters, digits, `.`, `-`, `_`). Defaults to the adapter's version: `2023-06-01` for `anthropic`, `v1beta` for `gemini` |
 | `api_key_env` | Environment variable holding the key, or `false` to turn off a built-in one |
 | `api_key_cmd` | Command (a list of strings) whose output is the key |
@@ -185,7 +187,7 @@ providers = {
 
 ### Checking
 
-`:Grammar check` sends the buffer to the active provider in the background, so you can keep editing. With a range (`:'<,'>Grammar check`, `:10,20Grammar check`, or `<Plug>(GrammarVimCheck)` in visual mode) only those lines are sent; a characterwise selection is widened to whole lines, and marks outside the range stay in place. When `filetypes` is not empty, a buffer whose filetype is not listed is refused and nothing is sent. When the reply arrives, each flagged span is underlined with its category's highlight and each affected line gets a `●` sign, coloured by the most important category on that line (correctness, clarity, engagement, delivery, then false friend). Each suggestion targets one word, phrase or sentence, never the whole text. With `virtual_text = "cursor"` (the default), resting the cursor on a marked word in normal mode shows `Category: fix — explanation` (`Category: (delete) — explanation` when the fix removes the text, or `Category: explanation` when there is no direct fix) at the end of the line; it hides when the cursor leaves the word, when you edit the word, or in insert mode. With `"always"`, every marked line shows this for all its suggestions, from left to right. The text is virtual text on the buffer, so another window showing the same buffer shows it too. Only the `categories` you enabled are asked for and shown. Running the check again stops a check still running on that buffer and replaces the previous marks. When nothing is flagged, you get a message saying the text looks clean.
+`:Grammar check` sends the buffer to the active provider in the background, so you can keep editing. With a range (`:'<,'>Grammar check`, `:10,20Grammar check`, or `<Plug>(GrammarVimCheck)` in visual mode) only those lines are sent; a characterwise selection is widened to whole lines, and marks outside the range stay in place. When `filetypes` is not empty, a buffer whose filetype is not listed is refused and nothing is sent. When the reply arrives, each flagged span is underlined with its category's highlight and each affected line gets a `●` sign, coloured by the most important category on that line (correctness, clarity, engagement, delivery, false friend, then fluency). Each suggestion targets one word, phrase or sentence, never the whole text; a fluency rewrite may cover a whole sentence and overlap smaller suggestions inside it. With `virtual_text = "cursor"` (the default), resting the cursor on a marked word in normal mode shows `Category: fix — explanation` (`Category: (delete) — explanation` when the fix removes the text, or `Category: explanation` when there is no direct fix) at the end of the line; it hides when the cursor leaves the word, when you edit the word, or in insert mode. With `"always"`, every marked line shows this for all its suggestions, from left to right. The text is virtual text on the buffer, so another window showing the same buffer shows it too. Only the `categories` you enabled are asked for and shown. Running the check again stops a check still running on that buffer and replaces the previous marks. When nothing is flagged, you get a message saying the text looks clean.
 
 A message names the provider when a check starts, and the [statusline](#statusline) can show its progress. Text longer than `chunk_size` characters is split between paragraphs and sent one part at a time; each part's marks appear as soon as its reply arrives, and a failure stops the parts still to come and is reported once. If you edit a flagged fragment while the check runs, its suggestion is dropped instead of being shown in the wrong place; adding or removing lines above a part that has not been checked yet drops that part's suggestions the same way. `:Grammar cancel` stops the running check and keeps the marks already shown. `:Grammar clear` stops it too and removes every mark from the buffer. Closing the buffer stops its check.
 
@@ -268,6 +270,7 @@ Every group is defined with `default = true`, so your colorscheme or your own `:
 | Engagement | `GrammarVimEngagement` | `GrammarVimSignEngagement` | `GrammarVimVirtualTextEngagement` | `SpellLocal` / `Directory` (blue) |
 | Delivery | `GrammarVimDelivery` | `GrammarVimSignDelivery` | `GrammarVimVirtualTextDelivery` | `SpellLocal` / `Directory` (blue) |
 | False friend / literal translation | `GrammarVimFalseFriend` | `GrammarVimSignFalseFriend` | `GrammarVimVirtualTextFalseFriend` | `SpellCap` / `WarningMsg` (yellow) |
+| Fluency (native-sounding rewrite) | `GrammarVimFluency` | `GrammarVimSignFluency` | `GrammarVimVirtualTextFluency` | `SpellLocal` / `Directory` (blue) |
 
 The defaults link to spell and message groups, which colorschemes restyle in their own tones: red for errors, yellow for wrong terms, blue for improvements. The colour names are what most themes use.
 

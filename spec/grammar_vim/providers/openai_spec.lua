@@ -31,6 +31,23 @@ describe("grammar_vim.providers.openai", function()
       }, vim.tbl_extend("force", request, { body = vim.json.decode(request.body) }))
     end)
 
+    it("sends the temperature only when configured", function()
+      local openai = require("grammar_vim.providers.openai")
+      local provider_config = { adapter = "openai", model = "m", base_url = "https://api.openai.com/v1" }
+
+      local default_request = openai.build_request({ system = "s", user = "u", schema = {} }, provider_config, "k")
+      local tuned_request = openai.build_request(
+        { system = "s", user = "u", schema = {} },
+        vim.tbl_extend("force", provider_config, { temperature = 0.2 }),
+        "k"
+      )
+
+      assert.same({ nil, 0.2 }, {
+        vim.json.decode(default_request.body).temperature,
+        vim.json.decode(tuned_request.body).temperature,
+      })
+    end)
+
     it("sends no authorization header without a key", function()
       local openai = require("grammar_vim.providers.openai")
 

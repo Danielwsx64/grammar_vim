@@ -72,6 +72,7 @@ function M.build_request(request_prompt, provider_config, api_key)
       generationConfig = {
         responseMimeType = "application/json",
         responseJsonSchema = request_prompt.schema,
+        temperature = provider_config.temperature,
       },
     }),
   }

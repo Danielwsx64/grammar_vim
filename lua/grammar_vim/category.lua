@@ -1,4 +1,4 @@
-local NAMES = { "correctness", "clarity", "engagement", "delivery", "false_friend" }
+local NAMES = { "correctness", "clarity", "engagement", "delivery", "false_friend", "fluency" }
 
 local GROUP_SUFFIXES = {
   correctness = "Correctness",
@@ -6,6 +6,7 @@ local GROUP_SUFFIXES = {
   engagement = "Engagement",
   delivery = "Delivery",
   false_friend = "FalseFriend",
+  fluency = "Fluency",
 }
 
 local LABELS = {
@@ -14,6 +15,7 @@ local LABELS = {
   engagement = "Engagement",
   delivery = "Delivery",
   false_friend = "False friend",
+  fluency = "Fluency",
 }
 
 local PRIORITIES = {}
@@ -21,7 +23,7 @@ for index, name in ipairs(NAMES) do
   PRIORITIES[name] = index
 end
 
----@alias grammar_vim.Category "correctness"|"clarity"|"engagement"|"delivery"|"false_friend"
+---@alias grammar_vim.Category "correctness"|"clarity"|"engagement"|"delivery"|"false_friend"|"fluency"
 
 local M = {}
 

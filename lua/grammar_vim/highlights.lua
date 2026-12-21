@@ -10,6 +10,7 @@ local SPAN_LINKS = {
   engagement = "SpellLocal",
   delivery = "SpellLocal",
   false_friend = "SpellCap",
+  fluency = "SpellLocal",
 }
 
 local TEXT_LINKS = {
@@ -18,6 +19,7 @@ local TEXT_LINKS = {
   engagement = "Directory",
   delivery = "Directory",
   false_friend = "WarningMsg",
+  fluency = "Directory",
 }
 
 local M = {}
